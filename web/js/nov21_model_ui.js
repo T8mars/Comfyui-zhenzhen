@@ -6,9 +6,11 @@ const kindOf = (name) => {
     if (key === "T8Zhenzhen_Kling_V4_Long_Image_LowPrice") return "long";
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
     if (key === "T8Zhenzhen_HeyGen_Avatar_6_LowPrice") return "heygen";
+    if (key === "T8Zhenzhen_Moss_Image_LowPrice") return "moss";
     if (key === "Comfly_zhenzhen_image_gk_v15_lowprice") return "gk-v15";
     if (key === "T8Zhenzhen_Minimax_H3_ComfyUI_CharSwap_Token_LowPrice") return "h3-charswap";
     if (/^T8Zhenzhen_Minimax_H3_ComfyUI_.*_Token_LowPrice$/.test(key)) return "h3";
+    if (/^T8Zhenzhen_Minimax_H3_(Turbo_1MP|Ref_768P|Wuxia_1440P)_LowPrice$/.test(key)) return "h3";
     return null;
 };
 const REFRESH = Symbol("zhenzhenNov21Refresh");
@@ -36,6 +38,11 @@ function refresh(node, kind) {
         show("length", !webpage || connected("skill"));
     } else if (kind === "gk-v15") {
         progressive("image", widget("model")?.value === "zhenzhen-image-gk-v15-edit" || connected("model"));
+    } else if (kind === "moss") {
+        const jc = widget("model")?.value === "moss-image-jc";
+        const externalModel = connected("model");
+        setZhenzhenInputVisible(node, input("image1"), !jc || externalModel);
+        show("resolution", jc || externalModel || connected("resolution"));
     } else if (kind === "h3" || kind === "h3-charswap") {
         for (const family of ["image", "audio", "video"]) {
             progressive(family, true, kind === "h3-charswap" && family === "image" ? 3 : Infinity);
@@ -54,7 +61,7 @@ function refresh(node, kind) {
         show("prompt", !hasImage);
         show("enable_pbr", widget("generate_type")?.value !== "geometry" || connected("generate_type"));
     }
-    resizeZhenzhenNode(node, 500);
+    resizeZhenzhenNode(node, kind === "moss" ? 320 : 500);
 }
 
 function install(node, kind) {
@@ -64,7 +71,7 @@ function install(node, kind) {
         if (frame != null) cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => { frame = null; refresh(node, kind); });
     };
-    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", ...(kind === "gk-v15" ? ["model"] : [])]) {
+    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", ...(["gk-v15", "moss"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;

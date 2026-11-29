@@ -33,6 +33,7 @@ ALLOWED_MODULES = {
     "nov21_low_price_nodes",
     "nov19_low_price_nodes",
     "h3_comfy_low_price_nodes",
+    "h3_variant_low_price_nodes",
     "h3_turbo_low_price_nodes",
     "seedream55_low_price_nodes",
     "Comfly",

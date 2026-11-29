@@ -41,6 +41,11 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261129（v2.6.6）
+
+- 平价小屋原 Moss Image 节点新增 `moss-image-jc`：仅文生图，支持 1K／2K／4K，普通和并发版共实测三档。原工作流仍默认使用 `moss-image`，保留旧控件顺序和既有连线。示例：[1K](workflow/moss-image-jc-1k-lowprice.json) · [2K 并发](workflow/moss-image-jc-2k-concurrent-lowprice.json) · [4K](workflow/moss-image-jc-4k-lowprice.json)。
+- 平价小屋新增 3 个独立 MiniMax H3 视频节点及并发入口：`minimax-h3-comfyui-turbo-1mp`、`minimax-h3-comfyui-ref-768p`、`minimax-h3-comfyui-wuxia-1440p`。三个模型均已实测生成带音轨 MP4，参考图上限分别为 6／9／9 张，武戏至少需要一张参考图。随附 6 份示例，文件名以 `zhenzhen-minimax-h3-comfyui-` 开头，见 [工作流目录](workflow)。
+
 ### 20261128（v2.6.5）
 
 - 平价小屋新增独立 Seed TTS 3.0 语音合成节点（`bytedance-seed/seed-tts-3-0`），内置 502 个音色，支持表达指令和语速。实测合成并解码 24 kHz 单声道 WAV，附 [空密钥示例工作流](workflow/zhenzhen-seed-tts-30-lowprice.json)。
