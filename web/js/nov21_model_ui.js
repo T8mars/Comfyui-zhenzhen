@@ -7,6 +7,8 @@ const kindOf = (name) => {
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
     if (key === "T8Zhenzhen_HeyGen_Avatar_6_LowPrice") return "heygen";
     if (key === "T8Zhenzhen_Moss_Image_LowPrice") return "moss";
+    if (key === "T8Zhenzhen_Hunyuan3D_36_LowPrice") return "hy36";
+    if (key === "T8Zhenzhen_Seed_Audio_15_LowPrice") return "seed-audio-15";
     if (key === "Comfly_zhenzhen_image_gk_v15_lowprice") return "gk-v15";
     if (key === "T8Zhenzhen_Minimax_H3_ComfyUI_CharSwap_Token_LowPrice") return "h3-charswap";
     if (/^T8Zhenzhen_Minimax_H3_ComfyUI_.*_Token_LowPrice$/.test(key)) return "h3";
@@ -43,6 +45,24 @@ function refresh(node, kind) {
         const externalModel = connected("model");
         setZhenzhenInputVisible(node, input("image1"), !jc || externalModel);
         show("resolution", jc || externalModel || connected("resolution"));
+    } else if (kind === "hy36") {
+        const image = widget("model")?.value === "hunyuan3d-v3.6-image-to-3d";
+        const anyModel = connected("model");
+        const texture = widget("generate_type")?.value !== "Geometry" || connected("generate_type");
+        progressive("image", image || anyModel);
+        for (const name of ["prompt", "style"]) show(name, !image || anyModel || connected(name));
+        show("views", image || anyModel || connected("views"));
+        for (const name of ["enable_pbr", "texture_resolution", "texture_format", "seamless_texture"])
+            show(name, texture || connected(name));
+        for (const name of ["bake_lighting", "ao_strength"])
+            show(name, ((image || anyModel) && texture) || connected(name));
+    } else if (kind === "seed-audio-15") {
+        const voice = String(widget("model")?.value ?? "").endsWith("-video-voice-over");
+        const anyModel = connected("model");
+        setZhenzhenInputVisible(node, input("video"), voice || anyModel);
+        setZhenzhenInputVisible(node, input("image1"), !voice || anyModel);
+        progressive("audio");
+        show("video_url", voice || anyModel || connected("video_url"));
     } else if (kind === "h3" || kind === "h3-charswap") {
         for (const family of ["image", "audio", "video"]) {
             progressive(family, true, kind === "h3-charswap" && family === "image" ? 3 : Infinity);
@@ -71,7 +91,7 @@ function install(node, kind) {
         if (frame != null) cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => { frame = null; refresh(node, kind); });
     };
-    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", ...(["gk-v15", "moss"].includes(kind) ? ["model"] : [])]) {
+    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", ...(["gk-v15", "moss", "hy36", "seed-audio-15"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;

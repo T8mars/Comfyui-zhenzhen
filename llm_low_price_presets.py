@@ -5,9 +5,11 @@ import base64
 from . import seedance_low_price_nodes as api
 from .h3_turbo_low_price_nodes import get_config
 
+MUSE_SPARK = "zhenzhen/muse-spark-open"
 MODELS = [
     "zhenzhen/g6.2-astra", "zhenzhen/g6.2-sol",
     "zhenzhen/gm-4-hydrogen", "zhenzhen/gm-4-carbon", "zhenzhen/gm-4-neon", "zhenzhen/hy-4-flash",
+    MUSE_SPARK, "minimax/minimax-m3", "minimax/minimax-m3.1-flash",
 ]
 PRESETS = ["custom", *MODELS]
 API_MODEL_IDS = {"zhenzhen/hy-4-flash": "tencent/hy4-flash"}
@@ -19,8 +21,8 @@ def call_g62(model, prompt, role, api_key="", api_config=None, image=None, video
         raise api.SeedanceLowPriceError("Unsupported Low Price model preset")
     if not isinstance(prompt, str) or not prompt.strip() or not isinstance(role, str):
         raise api.SeedanceLowPriceError("A non-empty text prompt and text role are required")
-    if video is not None:
-        raise api.SeedanceLowPriceError("Low Price LLM presets on this node accept text and one image, not VIDEO")
+    if video is not None and model != MUSE_SPARK:
+        raise api.SeedanceLowPriceError("Select Muse Spark Open to use VIDEO with a Low Price preset")
     if type(stream) is not bool or type(max_tokens) is not int or not 1 <= max_tokens <= 32768:
         raise api.SeedanceLowPriceError("Invalid streaming option or max_tokens (1-32768)")
     if api_config is not None:
@@ -32,12 +34,22 @@ def call_g62(model, prompt, role, api_key="", api_config=None, image=None, video
         key = str(api_key or "").strip()
         if not key:
             raise api.SeedanceLowPriceError("Enter this workflow's Low Price API key or connect Low Price API Settings")
+        config = get_config({"base_url": api.DEFAULT_BASE_URL, "api_key": key})
     content = prompt
     if image is not None:
         if not isinstance(image, api.torch.Tensor) or image.ndim != 4 or image.shape[0] != 1 or image.shape[-1] not in (3, 4) or not api.torch.isfinite(image).all():
             raise api.SeedanceLowPriceError("This node requires one finite RGB/RGBA reference image")
         encoded = base64.b64encode(api.image_to_png_bytes(image)).decode("ascii")
         content = [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": "data:image/png;base64," + encoded}}]
+    if video is not None:
+        data, extension = api.video_to_upload_bytes(video)
+        if extension not in {"mp4", "mov"}:
+            raise api.SeedanceLowPriceError("Muse Spark Open requires MP4 or MOV video")
+        url = api.upload_media(data, f"muse_reference.{extension}",
+                               "video/quicktime" if extension == "mov" else "video/mp4", config)
+        if isinstance(content, str):
+            content = [{"type": "text", "text": content}]
+        content.append({"type": "video_url", "video_url": {"url": url}})
     messages = [{"role": "user", "content": content}]
     if role.strip():
         messages.insert(0, {"role": "system", "content": role})

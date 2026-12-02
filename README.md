@@ -41,6 +41,13 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261202（v2.6.7）
+
+- 平价小屋新增 **混元 3D v3.6** 文生／图生节点（`hunyuan3d-v3.6-text-to-3d`、`hunyuan3d-v3.6-image-to-3d`），支持多视图、可选纹理和原生 GLB 预览／保存。示例：[文生](workflow/hunyuan3d-v3.6-text-to-3d-lowprice.json) · [图生](workflow/hunyuan3d-v3.6-image-to-3d-lowprice.json)。
+- 新增 **Seed Audio 1.5** 音频生成／视频配音、音频分轨、视频翻译配音三个节点，覆盖 Dola 和豆包对应的五个模型；分轨按列表输出独立音轨，翻译配音输出视频和音轨。示例：[分轨](workflow/dola-seed-audio-1.5-separation-lowprice.json) · [视频翻译配音](workflow/dola-seed-audio-1.5-video-dubbing-lowprice.json)。
+- 新增 **Anima Base** 独立文生图节点和并发入口，附 [示例工作流](workflow/anima-base-t2i-lowprice.json)；原 LLM 节点追加 `zhenzhen/muse-spark-open`、`minimax/minimax-m3`、`minimax/minimax-m3.1-flash` 三个预设，保留旧参数和默认行为。
+- 以上 11 个模型均已真实调用并验证结果，随附 11 份空 API Key 工作流。更新后重启 ComfyUI 并刷新页面。
+
 ### 20261129（v2.6.6）
 
 - 平价小屋原 Moss Image 节点新增 `moss-image-jc`：仅文生图，支持 1K／2K／4K，普通和并发版共实测三档。原工作流仍默认使用 `moss-image`，保留旧控件顺序和既有连线。示例：[1K](workflow/moss-image-jc-1k-lowprice.json) · [2K 并发](workflow/moss-image-jc-2k-concurrent-lowprice.json) · [4K](workflow/moss-image-jc-4k-lowprice.json)。

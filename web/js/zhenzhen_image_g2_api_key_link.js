@@ -2,6 +2,11 @@ import { app } from "../../../scripts/app.js";
 
 const LOW_PRICE_NODE_NAMES = new Set([
     "T8Zhenzhen_Anima_V1_T2I_LowPrice",
+    "T8Zhenzhen_Anima_Base_T2I_LowPrice",
+    "T8Zhenzhen_Hunyuan3D_36_LowPrice",
+    "T8Zhenzhen_Seed_Audio_15_LowPrice",
+    "T8Zhenzhen_Seed_Audio_15_Separation_LowPrice",
+    "T8Zhenzhen_Seed_Audio_15_Dubbing_LowPrice",
     "T8Zhenzhen_Magi_2_Video_LowPrice",
     "T8Zhenzhen_Kling_V4_Long_Image_LowPrice",
     "T8Zhenzhen_Gemini_25_TTS_LowPrice",

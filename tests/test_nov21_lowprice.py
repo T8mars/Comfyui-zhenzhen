@@ -124,7 +124,8 @@ class November21Tests(TestCase):
         with patch.object(openai, "OpenAI", return_value=client):
             self.assertEqual(llm.call_g62("zhenzhen/hy-4-flash", "Say OK", "", api_key="test"), "OK")
         self.assertEqual(client.chat.completions.create.call_args.kwargs["model"], "tencent/hy4-flash")
-        self.assertEqual(llm.PRESETS[-4:], ["zhenzhen/gm-4-hydrogen", "zhenzhen/gm-4-carbon", "zhenzhen/gm-4-neon", "zhenzhen/hy-4-flash"])
+        self.assertEqual(llm.PRESETS[-7:-3], ["zhenzhen/gm-4-hydrogen", "zhenzhen/gm-4-carbon", "zhenzhen/gm-4-neon", "zhenzhen/hy-4-flash"])
+        self.assertEqual(llm.PRESETS[-3:], ["zhenzhen/muse-spark-open", "minimax/minimax-m3", "minimax/minimax-m3.1-flash"])
 
     def test_examples_have_blank_keys_and_registered_types(self):
         mapping = module("Comfly").NODE_CLASS_MAPPINGS

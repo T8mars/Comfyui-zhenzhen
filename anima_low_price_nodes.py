@@ -10,6 +10,7 @@ RATIOS = ["1:1", "2:3", "3:2", "3:4", "4:3", "9:16", "16:9", "21:9"]
 
 
 class T8ZhenzhenAnimaV1(_LowPriceNode):
+    MODEL = MODEL
     RETURN_TYPES = ("IMAGE", "STRING", "STRING", "STRING")
     RETURN_NAMES = ("image", "image_url", "task_id", "response")
 
@@ -17,10 +18,10 @@ class T8ZhenzhenAnimaV1(_LowPriceNode):
     def INPUT_TYPES(cls):
         return {"required": {"prompt": PROMPT, "ratio": combo(RATIOS)}, "optional": OPTIONS.copy()}
 
-    @staticmethod
-    def plan(values, strict=False):
+    @classmethod
+    def plan(cls, values, strict=False):
         prompt = text(values, "prompt", required=strict).strip()
-        return {"model": MODEL, "prompt": prompt, "metadata": {"ratio": choice(values, "ratio", RATIOS)}}
+        return {"model": cls.MODEL, "prompt": prompt, "metadata": {"ratio": choice(values, "ratio", RATIOS)}}
 
     def prepare(self, values):
         return self.plan(values, strict=True)
@@ -38,3 +39,10 @@ class T8ZhenzhenAnimaV1(_LowPriceNode):
 
     def error_result(self, message):
         return result((api.torch.zeros((1, 64, 64, 3)), ""), "", {"error": message}, [message])
+
+
+ANIMA_BASE_KEY = "T8Zhenzhen_Anima_Base_T2I_LowPrice"
+
+
+class T8ZhenzhenAnimaBase(T8ZhenzhenAnimaV1):
+    MODEL = "Anima-base-t2i"
