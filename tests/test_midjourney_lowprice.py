@@ -170,6 +170,78 @@ class MidjourneyContractTests(unittest.TestCase):
                         **values,
                     )
 
+    def test_niji_toggle_without_version_sends_documented_niji_8_pair(self):
+        for operation, refs in (
+            ("midjourney-imagine", materials()),
+            ("midjourney-edits", materials(["https://example.test/reference.png"])),
+        ):
+            with self.subTest(operation=operation):
+                body = self.node._build_payload(operation, refs, prompt="Paper fox", niji=True, version="unset")
+                self.assertIs(body["niji"], True)
+                self.assertEqual(body["version"], "8")
+        standard = self.node._build_payload("midjourney-imagine", materials(), prompt="Paper fox", version="unset")
+        self.assertEqual(standard, {"prompt": "Paper fox"})
+        legacy_shift = self.node._build_payload("midjourney-imagine", materials(), prompt="Paper fox", niji=-1.0)
+        self.assertNotIn("niji", legacy_shift)
+        self.assertNotIn("version", legacy_shift)
+
+    def test_niji_8_accepts_all_documented_version_forms(self):
+        self.assertIn("niji 8", self.node.INPUT_TYPES()["required"]["version"][0])
+        for args, expected in (
+            ({"version": "niji 8"}, {"prompt": "Paper fox", "version": "niji 8"}),
+            ({"version": "8", "niji": True}, {"prompt": "Paper fox", "version": "8", "niji": True}),
+            ({"prompt": "Paper fox --niji 8"}, {"prompt": "Paper fox --niji 8"}),
+        ):
+            with self.subTest(args=args):
+                body = self.node._build_payload("midjourney-imagine", materials(), **{"prompt": "Paper fox", **args})
+                self.assertEqual(body, expected)
+                self.assertEqual(nodes._effective_version(body), (True, "8"))
+
+    def test_an_explicit_version_is_not_overwritten_by_niji_default(self):
+        for args, expected in (
+            ({"version": "7", "niji": True}, {"prompt": "Paper fox", "version": "7", "niji": True}),
+            ({"version": "niji 6", "niji": True}, {"prompt": "Paper fox", "version": "niji 6"}),
+            ({"prompt": "Paper fox --niji 6", "niji": True}, {"prompt": "Paper fox --niji 6"}),
+            ({"extra": "--niji 7", "niji": True}, {"prompt": "Paper fox", "extra": "--niji 7"}),
+            ({"prompt": "Paper fox --v 8.2", "niji": True}, {"prompt": "Paper fox --v 8.2"}),
+            ({"prompt": "Paper fox --niji 6", "version": "8", "niji": True},
+             {"prompt": "Paper fox --niji 6", "version": "8", "niji": True}),
+        ):
+            with self.subTest(args=args):
+                body = self.node._build_payload("midjourney-imagine", materials(), **{"prompt": "Paper fox", **args})
+                self.assertEqual(body, expected)
+
+    def test_niji_8_hd_and_draft_and_rejected_flags(self):
+        for mode in ("draft", "hd"):
+            body = self.node._build_payload("midjourney-imagine", materials(), prompt="Paper fox", niji=True, **{mode: True})
+            self.assertIs(body[mode], True)
+            self.assertEqual(body["version"], "8")
+        for args, error in (
+            ({"quality": "2"}, "quality"),
+            ({"extra": "--q 2"}, "quality"),
+            ({"cref": "https://example.test/some.png"}, "cref"),
+            ({"cw": 0}, "cw"),
+            ({"dref": "https://example.test/some.png"}, "dref"),
+            ({"dw": 0}, "dw"),
+            ({"stop": 50}, "stop"),
+            ({"iw": 2.1}, "iw"),
+            ({"draft": True, "extra": "--hd"}, "hd and draft"),
+        ):
+            with self.subTest(args=args), self.assertRaisesRegex(nodes.SeedanceLowPriceError, error):
+                self.node._build_payload("midjourney-imagine", materials(), prompt="Paper fox", niji=True, **args)
+        with self.assertRaisesRegex(nodes.SeedanceLowPriceError, "instruction edits"):
+            self.node._build_payload("midjourney-edits", materials(["https://example.test/a.png"]),
+                                     prompt="Paper fox", version="niji 8", draft=True)
+
+    def test_niji_8_ambiguous_server_error_is_not_replayed(self):
+        session = MagicMock()
+        session.post.return_value = response(503, {"error": {"message": "service unavailable"}})
+        with patch.object(nodes, "_midjourney_session", return_value=session):
+            with self.assertRaisesRegex(nodes.SeedanceLowPriceError, "not retried"):
+                nodes.submit_midjourney_action("imagine", {"niji": True, "version": "8"},
+                                              {"base_url": "https://example.test", "api_key": "fixture"})
+        self.assertEqual(session.post.call_count, 1)
+
     def test_blend_describe_and_edits_image_counts(self):
         values = base_values()
         with self.assertRaisesRegex(

@@ -41,6 +41,12 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261203（v2.6.8）
+
+- 平价小屋 Midjourney 新增 **Niji 8**。只开启 `niji`、不指定版本时默认使用 Niji 8；仍可从下拉菜单或提示词显式选择版本，不会覆盖用户指定的旧版。
+- 修复旧 Midjourney 工作流加载时缺少种子控制项导致的控件错位，不改写旧工作流。默认文生图和显式 Niji 8 编辑均已实测，结果回显 `--niji 8`。
+- 空密钥示例：[仅开 Niji](workflow/midjourney-niji8-default-lowprice.json) · [提示词指定](workflow/midjourney-niji8-prompt-lowprice.json) · [图片编辑](workflow/midjourney-niji8-edit-lowprice.json)。更新后重启 ComfyUI 并刷新页面。
+
 ### 20261202（v2.6.7）
 
 - 平价小屋新增 **混元 3D v3.6** 文生／图生节点（`hunyuan3d-v3.6-text-to-3d`、`hunyuan3d-v3.6-image-to-3d`），支持多视图、可选纹理和原生 GLB 预览／保存。示例：[文生](workflow/hunyuan3d-v3.6-text-to-3d-lowprice.json) · [图生](workflow/hunyuan3d-v3.6-image-to-3d-lowprice.json)。

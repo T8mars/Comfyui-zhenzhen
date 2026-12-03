@@ -87,6 +87,22 @@ const MANAGED_FIELDS = new Set(
     Object.values(ACTION_FIELDS).flat().concat([...ALWAYS_VISIBLE]),
 );
 
+function withLegacySeedControl(node, data) {
+    const values = data?.widgets_values;
+    const seedIndex = node.widgets?.findIndex((widget) => widget.name === "seed") ?? -1;
+    // The bundled older examples saved 46 values without the implicit seed
+    // control. Confirm the old niji/iw types before inserting the missing slot.
+    if (values?.length !== 46 || seedIndex !== 8 ||
+        node.widgets[seedIndex + 1]?.name !== "control_after_generate" ||
+        typeof values[14] !== "boolean" || typeof values[15] !== "number") {
+        return data;
+    }
+    return {
+        ...data,
+        widgets_values: [...values.slice(0, seedIndex + 1), "fixed", ...values.slice(seedIndex + 1)],
+    };
+}
+
 function setWidgetVisible(widget, visible) {
     if (!widget || !MANAGED_FIELDS.has(widget.name)) {
         return;
@@ -160,6 +176,10 @@ app.registerExtension({
         if (originalNodeName(nodeData.name) !== NODE_NAME) {
             return;
         }
+        const originalConfigure = nodeType.prototype.configure;
+        nodeType.prototype.configure = function (data, ...args) {
+            return originalConfigure.call(this, withLegacySeedControl(this, data), ...args);
+        };
         const originalOnNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
             const result = originalOnNodeCreated?.apply(this, arguments);

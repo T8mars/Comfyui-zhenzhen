@@ -6,6 +6,7 @@ import io
 import json
 import mimetypes
 import os
+import re
 import ssl
 import tempfile
 import threading
@@ -107,6 +108,10 @@ MIDJOURNEY_VERSIONS = [
     "7",
     "8.1",
     "8.2",
+    "niji 8",
+    "niji 7",
+    "niji 6",
+    "8",
 ]
 MIDJOURNEY_DIMENSIONS = ["unset", "SQUARE", "PORTRAIT", "LANDSCAPE"]
 MIDJOURNEY_QUALITIES = ["unset", "0.25", "0.5", "1", "2"]
@@ -122,6 +127,46 @@ MIDJOURNEY_ANIMATE_MODES = ["manual", "auto"]
 MIDJOURNEY_MOTIONS = ["low", "high"]
 MIDJOURNEY_BATCH_SIZES = [1, 2, 4]
 MAX_MIDJOURNEY_IMAGES = 4
+
+_PROMPT_VERSION = re.compile(r"(?:^|\s)--(niji|v|version)\s+(\d+(?:\.\d+)?)(?=\s|$)", re.I)
+_PROMPT_FLAG = re.compile(r"(?:^|\s)--([a-z]+)(?=\s|$)", re.I)
+_NIJI8_UNSUPPORTED = {"cref": {"cref"}, "cw": {"cw"}, "dref": {"dref"},
+                     "dw": {"dw"}, "stop": {"stop"}, "quality": {"quality", "q"}}
+
+
+def _prompt_args(payload: Dict[str, Any]) -> str:
+    return f"{payload.get('prompt', '')} {payload.get('extra', '')}"
+
+
+def _prompt_version(payload: Dict[str, Any]) -> Tuple[bool, str]:
+    selected = list(_PROMPT_VERSION.finditer(_prompt_args(payload)))
+    return (selected[-1][1].lower() == "niji", selected[-1][2]) if selected else (False, "")
+
+
+def _effective_version(payload: Dict[str, Any]) -> Tuple[bool, str]:
+    version = str(payload.get("version") or "").strip()
+    if version.startswith("niji "):
+        return True, version.removeprefix("niji ")
+    if version:
+        return bool(payload.get("niji")), version
+    return _prompt_version(payload)
+
+
+def _apply_niji_default(payload: Dict[str, Any]) -> None:
+    if not payload.get("niji"):
+        return
+    explicit = payload.get("version")
+    if explicit:
+        if explicit.startswith("niji "):
+            # A fully qualified version is already sufficient on the wire.
+            payload.pop("niji")
+    elif _prompt_version(payload)[1]:
+        # Leave explicit native flags intact; the bare body niji flag would
+        # otherwise select the gateway's older default and shadow the prompt.
+        payload.pop("niji")
+    else:
+        payload["version"] = "8"
+
 
 MIDJOURNEY_STRUCTURED_FIELDS = (
     "size",
@@ -487,6 +532,11 @@ def submit_midjourney_action(
 
         data = _response_json(response)
         message = extract_error_message(data, response.text[:300])
+        if response.status_code >= 500 and _effective_version(payload) == (True, "8"):
+            raise SeedanceLowPriceError(
+                f"Midjourney {action_text} returned HTTP {response.status_code}; "
+                f"not retried to avoid a duplicate Niji 8 task: {message}"
+            )
         if response.status_code == 429 or response.status_code >= 500:
             last_error = f"HTTP {response.status_code}: {message}"
             continue
@@ -977,7 +1027,10 @@ class Comfly_midjourney_lowprice:
             ),
             "quality": (MIDJOURNEY_QUALITIES, {"default": "unset"}),
             "style": ("STRING", {"default": ""}),
-            "version": (MIDJOURNEY_VERSIONS, {"default": "unset"}),
+            "version": (MIDJOURNEY_VERSIONS, {
+                "default": "unset",
+                "tooltip": "直接选 niji 8，或开启 niji 并选择 8；unset 时保留提示词中的显式版本。",
+            }),
             "seed": (
                 "INT",
                 {
@@ -985,6 +1038,7 @@ class Comfly_midjourney_lowprice:
                     "min": -1,
                     "max": 4294967295,
                     "step": 1,
+                    "control_after_generate": True,
                 },
             ),
             "negative_prompt": (
@@ -1004,7 +1058,7 @@ class Comfly_midjourney_lowprice:
                 {"default": -1, "min": -1, "max": 3000, "step": 1},
             ),
             "tile": ("BOOLEAN", {"default": False}),
-            "niji": ("BOOLEAN", {"default": False}),
+            "niji": ("BOOLEAN", {"default": False, "tooltip": "启用 Niji。未指定版本时使用 Niji 8。"}),
             "iw": (
                 "FLOAT",
                 {
@@ -1346,29 +1400,44 @@ class Comfly_midjourney_lowprice:
 
     @staticmethod
     def _validate_structured_compatibility(
-        payload: Dict[str, Any],
+        payload: Dict[str, Any], operation: str,
     ) -> None:
-        version = str(payload.get("version") or "").strip()
-        niji = bool(payload.get("niji"))
-        if niji and version and version not in {"5", "6", "7"}:
+        niji, version = _effective_version(payload)
+        if payload.get("niji") and version not in {"5", "6", "7", "8"}:
             raise SeedanceLowPriceError(
-                "niji requires version 5, 6, or 7"
+                "niji requires version 5, 6, 7, or 8"
             )
+        if payload.get("version") == "8" and not niji:
+            raise SeedanceLowPriceError('Enable niji with version "8", or choose "niji 8"')
+        flags = {flag.lower() for flag in _PROMPT_FLAG.findall(_prompt_args(payload))}
+        draft = payload.get("draft") or "draft" in flags
+        hd = payload.get("hd") or "hd" in flags
+        niji8 = niji and version == "8"
+        if draft and hd:
+            raise SeedanceLowPriceError("hd and draft cannot be used together")
+        if niji8:
+            for field, aliases in _NIJI8_UNSUPPORTED.items():
+                if field in payload or aliases & flags:
+                    raise SeedanceLowPriceError(f"{field} is not supported on Niji 8")
+            if draft and operation == "midjourney-edits":
+                raise SeedanceLowPriceError("draft is not supported on Niji 8 instruction edits")
+        if niji and payload.get("iw", 0) > 2:
+            raise SeedanceLowPriceError("iw must be between 0 and 2 for Niji")
         if payload.get("raw") and version == "5":
             raise SeedanceLowPriceError(
                 "raw requires version 5.1 or newer"
             )
         if (
-            payload.get("draft")
+            draft
             and version
-            and version not in {"7", "8.1", "8.2"}
+            and (not niji8 if niji else version not in {"7", "8", "8.1", "8.2"})
         ):
             raise SeedanceLowPriceError(
                 "draft requires version 7 or newer"
             )
-        if payload.get("hd") and version and version not in {"8.1", "8.2"}:
+        if hd and version and (not niji8 if niji else version not in {"8", "8.1", "8.2"}):
             raise SeedanceLowPriceError(
-                "hd supports only version 8.1 or 8.2"
+                "hd supports version 8.1, 8.2, or Niji 8"
             )
         if "stop" in payload and version:
             supported = (
@@ -1507,10 +1576,13 @@ class Comfly_midjourney_lowprice:
                 if value >= 0:
                     payload[field] = value
         for field in ("tile", "niji", "raw", "draft", "hd"):
-            if field in allowed and bool(values.get(field, False)):
+            enabled = values.get(field, False)
+            if field in allowed and (enabled is True if field == "niji" else bool(enabled)):
                 payload[field] = True
 
-        self._validate_structured_compatibility(payload)
+        if "version" in allowed:
+            _apply_niji_default(payload)
+            self._validate_structured_compatibility(payload, operation)
         if "metadata" in allowed:
             metadata = self._metadata(values.get("metadata_json"))
             if metadata is not None:
