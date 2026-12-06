@@ -41,6 +41,13 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261206（v2.6.9）
+
+- 贞贞的平价 AI 小屋新增 8 个节点：RMBG3 去背景（保存带透明通道的 PNG）、FlashVSR Plus 视频超分 2K、Kandinsky ImageSR 2 图像超分、Vivix W1.2（4 个型号）、PixVerse V6 Max（4 个型号）、FLUX 3.1 图像生成／编辑、Recraft V2 文生图和 MAI Transcribe 2.5 音频转录。
+- 现有 LLM 节点新增 `qwen/qwen4-35b-a3b`、`minimax/minimax-m4`，保留并复测 `zhenzhen/muse-spark-open`。
+- 17 个模型实测通过 15 个。FLUX 3.1 和 Recraft V2 提交成功，但上游返回图像供应商暂不可用，出图未验收；这两项仍提供空密钥示例。
+- 本次新增 17 份[示例工作流](workflow)，发布附件包含这 17 份与原有的 Muse Spark Open 示例，共 18 份。旧工作流不变。更新后请重启 ComfyUI 并刷新页面。
+
 ### 20261203（v2.6.8）
 
 - 平价小屋 Midjourney 新增 **Niji 8**。只开启 `niji`、不指定版本时默认使用 Niji 8；仍可从下拉菜单或提示词显式选择版本，不会覆盖用户指定的旧版。

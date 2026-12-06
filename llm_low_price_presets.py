@@ -6,10 +6,13 @@ from . import seedance_low_price_nodes as api
 from .h3_turbo_low_price_nodes import get_config
 
 MUSE_SPARK = "zhenzhen/muse-spark-open"
+QWEN4 = "qwen/qwen4-35b-a3b"
+MINIMAX_M4 = "minimax/minimax-m4"
+VIDEO_MODELS = {MUSE_SPARK, QWEN4, MINIMAX_M4}
 MODELS = [
     "zhenzhen/g6.2-astra", "zhenzhen/g6.2-sol",
     "zhenzhen/gm-4-hydrogen", "zhenzhen/gm-4-carbon", "zhenzhen/gm-4-neon", "zhenzhen/hy-4-flash",
-    MUSE_SPARK, "minimax/minimax-m3", "minimax/minimax-m3.1-flash",
+    MUSE_SPARK, "minimax/minimax-m3", "minimax/minimax-m3.1-flash", QWEN4, MINIMAX_M4,
 ]
 PRESETS = ["custom", *MODELS]
 API_MODEL_IDS = {"zhenzhen/hy-4-flash": "tencent/hy4-flash"}
@@ -21,8 +24,8 @@ def call_g62(model, prompt, role, api_key="", api_config=None, image=None, video
         raise api.SeedanceLowPriceError("Unsupported Low Price model preset")
     if not isinstance(prompt, str) or not prompt.strip() or not isinstance(role, str):
         raise api.SeedanceLowPriceError("A non-empty text prompt and text role are required")
-    if video is not None and model != MUSE_SPARK:
-        raise api.SeedanceLowPriceError("Select Muse Spark Open to use VIDEO with a Low Price preset")
+    if video is not None and model not in VIDEO_MODELS:
+        raise api.SeedanceLowPriceError("Select Muse Spark Open, Qwen4, or MiniMax M4 to use VIDEO with a Low Price preset")
     if type(stream) is not bool or type(max_tokens) is not int or not 1 <= max_tokens <= 32768:
         raise api.SeedanceLowPriceError("Invalid streaming option or max_tokens (1-32768)")
     if api_config is not None:
@@ -44,8 +47,8 @@ def call_g62(model, prompt, role, api_key="", api_config=None, image=None, video
     if video is not None:
         data, extension = api.video_to_upload_bytes(video)
         if extension not in {"mp4", "mov"}:
-            raise api.SeedanceLowPriceError("Muse Spark Open requires MP4 or MOV video")
-        url = api.upload_media(data, f"muse_reference.{extension}",
+            raise api.SeedanceLowPriceError("This Low Price preset requires MP4 or MOV video")
+        url = api.upload_media(data, f"llm_reference.{extension}",
                                "video/quicktime" if extension == "mov" else "video/mp4", config)
         if isinstance(content, str):
             content = [{"type": "text", "text": content}]

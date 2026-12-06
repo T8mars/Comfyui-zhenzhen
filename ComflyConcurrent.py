@@ -31,6 +31,7 @@ ALLOWED_MODULES = {
     "anima_low_price_nodes",
     "magi2_low_price_nodes",
     "nov21_low_price_nodes",
+    "dec06_low_price_nodes",
     "nov19_low_price_nodes",
     "h3_comfy_low_price_nodes",
     "h3_variant_low_price_nodes",

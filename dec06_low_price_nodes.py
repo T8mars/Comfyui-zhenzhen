@@ -1,0 +1,439 @@
+"""December Low Price models: documented request contracts and ComfyUI outputs."""
+import io
+import json
+import re
+
+import numpy as np
+from PIL import Image
+
+from . import nov21_contracts as spec, seedance_low_price_nodes as api
+from .h3_comfy_contracts import slots as linked_slots
+from .image_artifacts import download_file
+from .nov21_low_price_nodes import Error, OPTIONS, PROMPT, _LegacyVideoNode, _LowPriceNode, combo, result, slots
+
+RMBG = "comfyui-rmbg3-background-removal"
+FLASH = "comfyui-flashvsr-plus-2k"
+KANDINSKY = "comfyui-kandinsky-imagesr-2"
+VIVIX = ["vivix-w1.2-global" + suffix for suffix in ("", "-auto", "-fast", "-ultrafast")]
+PIXVERSE = ["pixverse-v6-max" + suffix for suffix in ("-global-i2v", "-global-t2v", "-i2v", "-t2v")]
+FLUX = "flux-3.1-image"
+RECRAFT = "recraft-v2"
+MAI = "mai-transcribe-2.5"
+KEYS = {kind: f"T8Zhenzhen_{name}_LowPrice" for kind, name in {
+    "rmbg": "RMBG3", "flash": "FlashVSR_Plus_2K", "kandinsky": "Kandinsky_ImageSR_2",
+    "vivix": "Vivix_W12", "pixverse": "PixVerse_V6_Max", "flux": "Flux_31_Image",
+    "recraft": "Recraft_V2", "mai": "MAI_Transcribe_25",
+}.items()}
+MiB = 1024 ** 2
+LIVE_SEED = lambda maximum: ("INT", {"default": -1, "min": -1, "max": maximum, "control_after_generate": True})
+URL = ("STRING", {"default": "", "tooltip": "Optional direct public HTTPS URL; alternatively connect media."})
+URLS = ("STRING", {"default": "", "multiline": True, "tooltip": "Optional public HTTPS URLs, one per line."})
+
+
+def enum(values, name, choices, default=None):
+    value = values.get(name, choices[0] if default is None else default)
+    if value not in choices:
+        raise Error(f"{name}: select one of {', '.join(choices)}")
+    return value
+
+
+def number(values, name, lo, hi, default):
+    value = values.get(name, default)
+    if type(value) is not int or not lo <= value <= hi:
+        raise Error(f"{name} must be an integer from {lo} to {hi}")
+    return value
+
+
+def video_seconds(values, lo, hi, default):
+    # Keep the widget numeric; the legacy gateway decodes its seconds field as a string.
+    return str(number(values, "seconds", lo, hi, default))
+
+
+def boolean(values, name, default):
+    value = values.get(name, default)
+    if type(value) is not bool:
+        raise Error(f"{name} must be a boolean")
+    return value
+
+
+def text_field(values, name, limit, required=False):
+    value = values.get(name, "")
+    if not isinstance(value, str):
+        raise Error(f"{name} must be text")
+    value = value.strip()
+    if len(value) > limit or (required and not value):
+        raise Error(f"{name} must contain {'1' if required else '0'}–{limit} characters")
+    return value
+
+
+def refs(values, family, maximum):
+    connections = [(f"{family}{index}", value) for index, value in linked_slots(values, family, maximum)]
+    raw = values.get(f"{family}_urls", values.get(f"{family}_url", ""))
+    if not isinstance(raw, str):
+        raise Error(f"{family} URL needs text")
+    urls = [u.strip() for u in raw.splitlines() if u.strip()]
+    if any(not spec.public_url(u, https=True) for u in urls):
+        raise Error(f"{family} URL must be public HTTPS")
+    if len(connections) + len(urls) > maximum:
+        raise Error(f"At most {maximum} {family} inputs (including URLs)")
+    return urls, connections
+
+
+def image_material(connections):
+    return [("images", f"{name}.png", "image/png", spec.image_bytes(image, name, 50 * MiB))
+            for name, image in connections]
+
+
+def video_material(connections, upscale=False):
+    uploads = []
+    for name, video in connections:
+        data, ext = api.video_to_upload_bytes(video)
+        if ext not in ("mp4", "mov"):
+            raise Error("Expected an MP4/MOV video")
+        if upscale:
+            import av
+            with av.open(io.BytesIO(data)) as container:
+                stream = next(iter(container.streams.video), None)
+                if not stream:
+                    raise Error("A video stream is required")
+                if max(stream.width, stream.height) >= 2560:
+                    raise Error("FlashVSR+ input long edge must be less than 2560")
+                duration = float(stream.duration * stream.time_base) if stream.duration else (
+                    container.duration / av.time_base if container.duration else None)
+                if duration is not None and duration > 60:
+                    raise Error("FlashVSR+ input duration must be at most 60 seconds")
+        uploads.append(("video_url", f"{name}.{ext}", "video/quicktime" if ext == "mov" else "video/mp4", data))
+    return uploads
+
+
+def check_image(image, min_side=1, limit=None):
+    spec.image_bytes(image, "image1", 50 * MiB)
+    h, w = image.shape[1:3]
+    if min(h, w) < min_side or (min_side == 256 and h * w > 50_000_000):
+        raise Error("RMBG3 input must be at least 256 pixels on both sides and at most 50 megapixels")
+    if limit and max(h, w) >= limit:
+        raise Error(f"Input long edge must be less than {limit} for the selected resolution")
+
+
+class _Image(_LowPriceNode):
+    RETURN_TYPES = ("IMAGE", "STRING", "STRING", "STRING")
+    RETURN_NAMES = ("image", "image_url", "task_id", "response")
+
+    def prepare(self, values):
+        body, connections = self.plan(values, True)
+        return body, image_material(connections)
+
+    def run(self, prepared, config, progress):
+        body, materials = prepared
+        for index, (_, name, mime, data) in enumerate(materials, 1):
+            body.setdefault("images", []).append(api.upload_media(data, name, mime, config))
+            progress(15 * index / len(materials))
+        task, _ = api.submit_image_task(body, config, retry_server_errors=False)
+        progress(20)
+        final = api.poll_image_task(task, config, on_progress=lambda value: progress(20 + value * .75))
+        urls = api.extract_image_urls(final)
+        if len(urls) != 1:
+            raise Error(f"{body['model']} expected one image, got {len(urls)}")
+        data = self.read_image(urls[0])
+        progress(100)
+        return result(data, task, final, urls)
+
+    def read_image(self, url):
+        return api.download_image(url), url
+
+    def error_result(self, message):
+        return result((api.torch.zeros((1, 64, 64, 3)), ""), "", {"error": message}, [message])
+
+
+class RMBG3(_Image):
+    RETURN_TYPES = ("IMAGE", "MASK", "STRING", "STRING", "STRING", "STRING")
+    RETURN_NAMES = ("image", "mask", "image_url", "local_path", "task_id", "response")
+    DESCRIPTION = "Saves the original transparent PNG. Connect mask to Join Image with Alpha; white marks transparent pixels."
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([RMBG]), "prompt": PROMPT},
+                "optional": {"image1": ("IMAGE",), "image_url": URL, **OPTIONS}}
+
+    @staticmethod
+    def plan(v, strict):
+        urls, local = refs(v, "image", 1)
+        if strict and not (urls or local):
+            raise Error("Connect one image or enter its public HTTPS URL")
+        body = {"model": enum(v, "model", [RMBG])}
+        prompt = text_field(v, "prompt", 300)
+        if prompt:
+            body["prompt"] = prompt
+        if urls:
+            body["images"] = urls
+        return body, local
+
+    def prepare(self, values):
+        body, local = self.plan(values, True)
+        for _, image in local:
+            check_image(image, min_side=256)
+        return body, image_material(local)
+
+    def read_image(self, url):
+        def decode(path):
+            with Image.open(path) as image:
+                if image.format != "PNG" or ("A" not in image.getbands() and "transparency" not in image.info):
+                    raise Error("RMBG3 did not return a PNG with alpha")
+                rgba = np.array(image.convert("RGBA"))
+            return rgba, "png"
+        path, _, (rgba, _) = download_file(url, "zhenzhen/rmbg3", inspect=decode)
+        rgb = api.torch.from_numpy(np.ascontiguousarray(rgba[:, :, :3])).float()[None] / 255
+        alpha = api.torch.from_numpy(np.ascontiguousarray(rgba[:, :, 3])).float()[None] / 255
+        return rgb, 1.0 - alpha, url, path
+
+    def error_result(self, message):
+        return result((api.torch.zeros((1, 64, 64, 3)), api.torch.zeros((1, 64, 64)), "", ""),
+                      "", {"error": message}, [message])
+
+
+class Kandinsky(_Image):
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([KANDINSKY]), "resolution": combo(["2k", "4k"])},
+                "optional": {"image1": ("IMAGE",), "image_url": URL, **OPTIONS}}
+
+    @staticmethod
+    def plan(v, strict):
+        urls, local = refs(v, "image", 1)
+        if strict and not (urls or local):
+            raise Error("Connect one image or enter its public HTTPS URL")
+        body = {"model": enum(v, "model", [KANDINSKY]), "metadata": {"resolution": enum(v, "resolution", ["2k", "4k"])}}
+        if urls:
+            body["images"] = urls
+        return body, local
+
+    def prepare(self, values):
+        body, local = self.plan(values, True)
+        for _, image in local:
+            check_image(image, limit=2048 if body["metadata"]["resolution"] == "2k" else 4096)
+        return body, image_material(local)
+
+
+class FlashVSRPlus(_LegacyVideoNode):
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([FLASH])},
+                "optional": {"video1": (api.VIDEO_TYPE,), "video_url": URL, **OPTIONS}}
+
+    @staticmethod
+    def plan(v, strict):
+        urls, local = refs(v, "video", 1)
+        if strict and not (urls or local):
+            raise Error("Connect one VIDEO or enter its public HTTPS URL")
+        return {"model": enum(v, "model", [FLASH]), "metadata": {"video_url": urls}}, local
+
+    def prepare(self, values):
+        body, local = self.plan(values, True)
+        return body, video_material(local, upscale=True)
+
+
+class PixVerse(_LegacyVideoNode):
+    RATIOS = ["16:9", "4:3", "1:1", "3:4", "9:16", "2:3", "3:2", "21:9"]
+    RESOLUTIONS = ["360p", "540p", "720p", "1080p"]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo(PIXVERSE), "prompt": PROMPT,
+                            "seconds": ("INT", {"default": 5, "min": 1, "max": 15}),
+                            "resolution": combo(cls.RESOLUTIONS, "720p"), "ratio": combo(cls.RATIOS),
+                            "generate_audio": ("BOOLEAN", {"default": True})},
+                "optional": {"image1": ("IMAGE",), "image_url": URL, **OPTIONS}}
+
+    @classmethod
+    def plan(cls, v, strict):
+        model = enum(v, "model", PIXVERSE)
+        i2v = model.endswith("-i2v")
+        urls, local = refs(v, "image", 1)
+        if strict and i2v != bool(urls or local):
+            raise Error("I2V requires one image; T2V does not accept reference images")
+        body = {"model": model, "prompt": text_field(v, "prompt", 10000, strict),
+                "seconds": video_seconds(v, 1, 15, 5),
+                "metadata": {"resolution": enum(v, "resolution", cls.RESOLUTIONS, "720p"),
+                             "generate_audio": boolean(v, "generate_audio", True)}}
+        if i2v and urls:
+            body["images"] = urls
+        if not i2v:
+            body["metadata"]["ratio"] = enum(v, "ratio", cls.RATIOS)
+        return body, local if i2v else []
+
+    def prepare(self, values):
+        body, local = self.plan(values, True)
+        return body, image_material(local)
+
+
+class Vivix(_LegacyVideoNode):
+    SEEDANCE_EXPLICIT_CACHE_ONLY_SEED = False
+    MODES = ["auto", "text", "frame", "reference"]
+    RATIOS = ["16:9", "9:16", "1:1", "4:3", "3:4"]
+    RESOLUTIONS = ["720p", "1080p", "1440p"]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo(VIVIX), "prompt": PROMPT, "generation_type": combo(cls.MODES),
+                  "seconds": ("INT", {"default": 5, "min": 5, "max": 15}), "resolution": combo(cls.RESOLUTIONS),
+                  "ratio": combo(cls.RATIOS), "pe_mode": combo(["standard", "enhanced"])},
+                "optional": {**slots("image", 8, "IMAGE"), **slots("video", 4, api.VIDEO_TYPE),
+                             **slots("audio", 4, api.AUDIO_TYPE), "image_urls": URLS, "video_urls": URLS,
+                             "audio_urls": URLS, **OPTIONS, "seed": LIVE_SEED(2147483647)}}
+
+    @classmethod
+    def plan(cls, v, strict):
+        imgs, local_imgs = refs(v, "image", 8)
+        videos, local_videos = refs(v, "video", 4)
+        audios, local_audios = refs(v, "audio", 4)
+        ni = len(imgs) + len(local_imgs)
+        other = bool(videos or audios or local_videos or local_audios)
+        mode = enum(v, "generation_type", cls.MODES)
+        if mode == "auto":
+            mode = "reference" if other or ni >= 3 else "frame" if ni else "text"
+        if strict and ((mode == "text" and (ni or other))
+                       or (mode == "frame" and (other or ni not in (1, 2)))
+                       or (mode == "reference" and not (ni or other))):
+            raise Error("Text requires no media; frame requires 1–2 images; reference requires media")
+        meta = {"generation_type": mode, "resolution": enum(v, "resolution", cls.RESOLUTIONS),
+                "ratio": enum(v, "ratio", cls.RATIOS), "peMode": enum(v, "pe_mode", ["standard", "enhanced"])}
+        body = {"model": enum(v, "model", VIVIX), "prompt": text_field(v, "prompt", 10000, strict),
+                "seconds": video_seconds(v, 5, 15, 5), "metadata": meta}
+        seed = number(v, "seed", -1, 2147483647, -1)
+        if seed >= 0:
+            meta["seed"] = seed
+        if imgs:
+            body["images"] = imgs
+        if videos:
+            meta["video_url"] = videos
+        if audios:
+            meta["audio_urls"] = audios
+        return body, local_imgs, local_videos, local_audios
+
+    def prepare(self, values):
+        body, images, videos, audios = self.plan(values, True)
+        return body, [*image_material(images), *video_material(videos),
+            *(("audio_urls", f"{name}.wav", "audio/wav", spec.audio_bytes(audio, 50 * MiB)) for name, audio in audios)]
+
+
+class Flux31(_Image):
+    SEEDANCE_EXPLICIT_CACHE_ONLY_SEED = False
+    RATIOS = ["21:9", "2:1", "16:9", "3:2", "7:5", "4:3", "5:4", "1:1", "4:5", "3:4", "5:7", "2:3", "9:16", "1:2", "9:21"]
+    RES = ["1K", "1.5K", "2K", "2.5K", "3.5K", "4K"]
+    MAX_SEED = 2**53 - 1
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([FLUX]), "prompt": PROMPT,
+                  "aspect_ratio": combo(cls.RATIOS, "1:1"), "resolution": combo(cls.RES),
+                  "quality": combo(["low", "high"]), "output_format": combo(["png", "jpeg"])},
+                "optional": {**slots("image", 10, "IMAGE"), "image_urls": URLS, **OPTIONS, "seed": LIVE_SEED(cls.MAX_SEED)}}
+
+    @classmethod
+    def plan(cls, v, strict):
+        urls, local = refs(v, "image", 10)
+        body = {"model": enum(v, "model", [FLUX]), "prompt": text_field(v, "prompt", 10000, strict),
+                "aspect_ratio": enum(v, "aspect_ratio", cls.RATIOS, "1:1"), "resolution": enum(v, "resolution", cls.RES),
+                "quality": enum(v, "quality", ["low", "high"]), "output_format": enum(v, "output_format", ["png", "jpeg"])}
+        seed = number(v, "seed", -1, cls.MAX_SEED, -1)
+        if seed >= 0:
+            body["seed"] = seed
+        if urls:
+            body["images"] = urls
+        return body, local
+
+
+class Recraft(_Image):
+    RATIOS = ["1:1", "2:1", "1:2", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16"]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([RECRAFT]), "prompt": PROMPT, "aspect_ratio": combo(cls.RATIOS)},
+                "optional": OPTIONS.copy()}
+
+    @classmethod
+    def plan(cls, v, strict):
+        return {"model": enum(v, "model", [RECRAFT]), "prompt": text_field(v, "prompt", 10000, strict),
+                "aspect_ratio": enum(v, "aspect_ratio", cls.RATIOS)}, []
+
+
+def transcribe(data, form, config):
+    response = api._get_session().post(config["base_url"] + "/v1/audio/transcriptions",
+        headers=api._headers(config["api_key"], json_content=False), data=form,
+        files={"file": ("transcribe.wav", data, "audio/wav")}, timeout=max(120, config.get("timeout", 120)))
+    try:
+        raw = response.json()
+    except ValueError:
+        raw = None
+    if not 200 <= response.status_code < 300:
+        raise Error(f"MAI transcription rejected (HTTP {response.status_code}): "
+                    + api.extract_error_message(raw, response.text[:300]))
+    if not isinstance(raw, dict):
+        raise Error("MAI transcription did not return a JSON object")
+    return raw
+
+
+class MaiTranscribe(_LowPriceNode):
+    RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING")
+    RETURN_NAMES = ("text", "segments_json", "words_json", "response")
+    COMFLY_CONCURRENT_DISABLED = True
+    FORMATS = ["json", "verbose_json"]
+    TIMESTAMPS = ["none", "segment", "word", "segment+word"]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([MAI]), "audio": (api.AUDIO_TYPE,),
+                  "response_format": combo(cls.FORMATS, "verbose_json"),
+                  "language": ("STRING", {"default": "", "tooltip": "Blank = auto; otherwise ISO 639-1, e.g. en or zh"}),
+                  "timestamps": combo(cls.TIMESTAMPS, "segment"),
+                  "diarize": ("BOOLEAN", {"default": False})}, "optional": OPTIONS.copy()}
+
+    @classmethod
+    def plan(cls, v, strict):
+        fmt = enum(v, "response_format", cls.FORMATS, "verbose_json")
+        lang = text_field(v, "language", 2).lower()
+        stamps = enum(v, "timestamps", cls.TIMESTAMPS, "segment")
+        dia = boolean(v, "diarize", False)
+        if lang and not re.fullmatch("[a-z]{2}", lang):
+            raise Error("language must be a two-letter ISO 639-1 code")
+        if strict and fmt == "json" and (dia or stamps != "none"):
+            raise Error("Use verbose_json for timestamps or diarization, or choose none/false")
+        if strict and v.get("audio") is None:
+            raise Error("Connect AUDIO")
+        form = [("model", enum(v, "model", [MAI])), ("response_format", fmt)]
+        if lang:
+            form.append(("language", lang))
+        if stamps != "none" and fmt == "verbose_json":
+            form.extend(("timestamp_granularities[]", name) for name in stamps.split("+"))
+        if dia:
+            form.append(("diarize", "true"))
+        return form, v.get("audio")
+
+    def prepare(self, values):
+        form, audio = self.plan(values, True)
+        return spec.audio_bytes(audio), form
+
+    def run(self, prepared, config, progress):
+        progress(15)
+        raw = transcribe(*prepared, config)
+        data = raw.get("data")
+        record = data if isinstance(data, dict) else raw
+        transcript = api._extract_transcription_text(raw).strip()
+        if not transcript:
+            raise Error("MAI transcription response had no text")
+        progress(100)
+        return {"result": (transcript, json.dumps(record.get("segments") or [], ensure_ascii=False),
+                json.dumps(record.get("words") or [], ensure_ascii=False), json.dumps(raw, ensure_ascii=False)),
+                "ui": {"text": [transcript]}}
+
+    def error_result(self, message):
+        return {"result": ("", "[]", "[]", json.dumps({"error": message}, ensure_ascii=False)), "ui": {"text": [message]}}
+
+
+CLASSES = {"rmbg": RMBG3, "flash": FlashVSRPlus, "kandinsky": Kandinsky, "vivix": Vivix,
+           "pixverse": PixVerse, "flux": Flux31, "recraft": Recraft, "mai": MaiTranscribe}
+DISPLAY_NAMES = {kind: f"zhenzhen-{name}（平价小屋）" for kind, name in {
+    "rmbg": "RMBG3 去背景", "flash": "FlashVSR Plus 视频超分 2K", "kandinsky": "Kandinsky ImageSR 2 图像超分",
+    "vivix": "Vivix W1.2 视频", "pixverse": "PixVerse V6 Max 视频", "flux": "FLUX 3.1 图像生成/编辑",
+    "recraft": "Recraft V2 文生图", "mai": "MAI Transcribe 2.5 音频转录",
+}.items()}

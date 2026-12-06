@@ -4,6 +4,9 @@ import { resizeZhenzhenNode, setZhenzhenInputVisible, setZhenzhenWidgetVisible }
 const kindOf = (name) => {
     const key = String(name ?? "").replace(/^ComflyConcurrent_(.*)_Submit$/, "$1");
     if (key === "T8Zhenzhen_Kling_V4_Long_Image_LowPrice") return "long";
+    if (key === "T8Zhenzhen_Vivix_W12_LowPrice") return "vivix";
+    if (key === "T8Zhenzhen_PixVerse_V6_Max_LowPrice") return "pixverse";
+    if (key === "T8Zhenzhen_Flux_31_Image_LowPrice") return "flux31";
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
     if (key === "T8Zhenzhen_HeyGen_Avatar_6_LowPrice") return "heygen";
     if (key === "T8Zhenzhen_Moss_Image_LowPrice") return "moss";
@@ -38,6 +41,23 @@ function refresh(node, kind) {
             setZhenzhenInputVisible(node, input(name), webpage || connected("skill"));
         }
         show("length", !webpage || connected("skill"));
+    } else if (kind === "vivix") {
+        const mode = widget("generation_type")?.value;
+        const linkedMode = connected("generation_type");
+        progressive("image", linkedMode || mode !== "text", !linkedMode && mode === "frame" ? 2 : 8);
+        show("image_urls", linkedMode || mode !== "text" || connected("image_urls"));
+        for (const family of ["video", "audio"]) {
+            const reference = linkedMode || mode === "auto" || mode === "reference";
+            progressive(family, reference, 4);
+            show(family + "_urls", reference || connected(family + "_urls"));
+        }
+    } else if (kind === "pixverse") {
+        const i2v = String(widget("model")?.value ?? "").endsWith("-i2v");
+        setZhenzhenInputVisible(node, input("image1"), i2v || connected("model"));
+        show("image_url", i2v || connected("model") || connected("image_url"));
+        show("ratio", !i2v || connected("model") || connected("ratio"));
+    } else if (kind === "flux31") {
+        progressive("image", true, 10);
     } else if (kind === "gk-v15") {
         progressive("image", widget("model")?.value === "zhenzhen-image-gk-v15-edit" || connected("model"));
     } else if (kind === "moss") {
@@ -91,7 +111,8 @@ function install(node, kind) {
         if (frame != null) cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => { frame = null; refresh(node, kind); });
     };
-    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", ...(["gk-v15", "moss", "hy36", "seed-audio-15"].includes(kind) ? ["model"] : [])]) {
+    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type",
+        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;
