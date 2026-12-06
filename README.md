@@ -41,6 +41,12 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261207（v2.6.10）
+
+- 平价小屋新增 **RelayVSR 视频超分 ×2**（`comfyui-relayvsr-x2`）。公网 MP4 直链实测 `960×540 → 1920×1080`，输出带音轨的 10 位 HEVC MP4。上游目前可能拒绝读取本地上传后返回的素材链接；遇到此错误，请断开 `video1`，在 `video_url` 填入可直接下载的公网 HTTPS MP4/MOV 链接。
+- 平价小屋新增 **BEN3 极速抠图**（`comfyui-ben3-background-removal`）。单图输入，不需要提示词；实测保存了与原图同尺寸的透明 PNG，并提供遮罩输出。
+- 空密钥示例：[RelayVSR ×2](workflow/comfyui-relayvsr-x2.json) · [BEN3](workflow/comfyui-ben3-background-removal.json)。旧工作流不变；升级后请重启 ComfyUI 并刷新页面。
+
 ### 20261206（v2.6.9）
 
 - 贞贞的平价 AI 小屋新增 8 个节点：RMBG3 去背景（保存带透明通道的 PNG）、FlashVSR Plus 视频超分 2K、Kandinsky ImageSR 2 图像超分、Vivix W1.2（4 个型号）、PixVerse V6 Max（4 个型号）、FLUX 3.1 图像生成／编辑、Recraft V2 文生图和 MAI Transcribe 2.5 音频转录。

@@ -13,6 +13,8 @@ from .nov21_low_price_nodes import Error, OPTIONS, PROMPT, _LegacyVideoNode, _Lo
 
 RMBG = "comfyui-rmbg3-background-removal"
 FLASH = "comfyui-flashvsr-plus-2k"
+RELAY = "comfyui-relayvsr-x2"
+BEN3_MODEL = "comfyui-ben3-background-removal"
 KANDINSKY = "comfyui-kandinsky-imagesr-2"
 VIVIX = ["vivix-w1.2-global" + suffix for suffix in ("", "-auto", "-fast", "-ultrafast")]
 PIXVERSE = ["pixverse-v6-max" + suffix for suffix in ("-global-i2v", "-global-t2v", "-i2v", "-t2v")]
@@ -23,6 +25,7 @@ KEYS = {kind: f"T8Zhenzhen_{name}_LowPrice" for kind, name in {
     "rmbg": "RMBG3", "flash": "FlashVSR_Plus_2K", "kandinsky": "Kandinsky_ImageSR_2",
     "vivix": "Vivix_W12", "pixverse": "PixVerse_V6_Max", "flux": "Flux_31_Image",
     "recraft": "Recraft_V2", "mai": "MAI_Transcribe_25",
+    "relay": "RelayVSR_X2", "ben3": "BEN3",
 }.items()}
 MiB = 1024 ** 2
 LIVE_SEED = lambda maximum: ("INT", {"default": -1, "min": -1, "max": maximum, "control_after_generate": True})
@@ -149,6 +152,8 @@ class RMBG3(_Image):
     RETURN_TYPES = ("IMAGE", "MASK", "STRING", "STRING", "STRING", "STRING")
     RETURN_NAMES = ("image", "mask", "image_url", "local_path", "task_id", "response")
     DESCRIPTION = "Saves the original transparent PNG. Connect mask to Join Image with Alpha; white marks transparent pixels."
+    RESULT_LABEL = "RMBG3"
+    RESULT_PREFIX = "zhenzhen/rmbg3"
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -178,10 +183,10 @@ class RMBG3(_Image):
         def decode(path):
             with Image.open(path) as image:
                 if image.format != "PNG" or ("A" not in image.getbands() and "transparency" not in image.info):
-                    raise Error("RMBG3 did not return a PNG with alpha")
+                    raise Error(f"{self.RESULT_LABEL} did not return a PNG with alpha")
                 rgba = np.array(image.convert("RGBA"))
             return rgba, "png"
-        path, _, (rgba, _) = download_file(url, "zhenzhen/rmbg3", inspect=decode)
+        path, _, (rgba, _) = download_file(url, self.RESULT_PREFIX, inspect=decode)
         rgb = api.torch.from_numpy(np.ascontiguousarray(rgba[:, :, :3])).float()[None] / 255
         alpha = api.torch.from_numpy(np.ascontiguousarray(rgba[:, :, 3])).float()[None] / 255
         return rgb, 1.0 - alpha, url, path
@@ -189,6 +194,35 @@ class RMBG3(_Image):
     def error_result(self, message):
         return result((api.torch.zeros((1, 64, 64, 3)), api.torch.zeros((1, 64, 64)), "", ""),
                       "", {"error": message}, [message])
+
+
+class BEN3(RMBG3):
+    RESULT_LABEL = "BEN3"
+    RESULT_PREFIX = "zhenzhen/ben3"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([BEN3_MODEL])},
+                "optional": {"image1": ("IMAGE",), "image_url": URL, **OPTIONS}}
+
+    @staticmethod
+    def plan(v, strict):
+        urls, local = refs(v, "image", 1)
+        if strict and not (urls or local):
+            raise Error("Connect one image or enter its public HTTPS URL")
+        body = {"model": enum(v, "model", [BEN3_MODEL])}
+        if urls:
+            body["images"] = urls
+        return body, local
+
+    def prepare(self, values):
+        body, local = self.plan(values, True)
+        for _, image in local:
+            if isinstance(image, api.torch.Tensor) and image.ndim == 4:
+                h, w = image.shape[1:3]
+                if min(h, w) < 256 or h * w > 64_000_000:
+                    raise Error("BEN3 requires both sides to be at least 256 pixels and at most 64 megapixels total")
+        return body, image_material(local)
 
 
 class Kandinsky(_Image):
@@ -230,6 +264,68 @@ class FlashVSRPlus(_LegacyVideoNode):
     def prepare(self, values):
         body, local = self.plan(values, True)
         return body, video_material(local, upscale=True)
+
+
+def check_relay_video(width, height, fps, duration):
+    size = tuple(sorted((width, height), reverse=True))
+    if size[0] > 1920:
+        raise Error("RelayVSR x2 input long edge must be at most 1920 pixels")
+    if fps is not None and fps > 30:
+        raise Error("RelayVSR x2 input must be at most 30 fps")
+    # The API publishes shorter limits for these specific size/rate pairs.
+    limits = {(1920, 1080): {24: 26, 30: 21}, (1280, 720): {30: 48}}
+    max_seconds = limits.get(size, {}).get(fps, 60)
+    if duration is not None and duration > max_seconds:
+        raise Error(f"RelayVSR x2 input at this resolution and frame rate must be at most {max_seconds} seconds")
+
+
+class RelayVSR(_LegacyVideoNode):
+    DESCRIPTION = ("Doubles the source width and height. Output: HEVC 10-bit MP4. "
+                   "Use a public HTTPS MP4/MOV direct link if the provider rejects its uploaded-file URL.")
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([RELAY]), "detail": ("FLOAT", {
+                    "default": 0.75, "min": 0.5, "max": 1.0, "step": 0.01,
+                    "tooltip": "Detail strength. This does not change the 2× output size."})},
+                "optional": {"video1": (api.VIDEO_TYPE,), "video_url": ("STRING", {
+                    "default": "", "tooltip": "Public HTTPS MP4/MOV direct link. Use this if the upstream cannot read a local VIDEO upload."}),
+                             **OPTIONS}}
+
+    @staticmethod
+    def plan(v, strict):
+        urls, local = refs(v, "video", 1)
+        if strict and not (urls or local):
+            raise Error("Connect one VIDEO or enter its public HTTPS URL")
+        detail = v.get("detail", 0.75)
+        if type(detail) not in (float, int) or not 0.5 <= detail <= 1:
+            raise Error("detail must be between 0.5 and 1")
+        return {"model": enum(v, "model", [RELAY]), "metadata": {"video_url": urls, "detail": float(detail)}}, local
+
+    def prepare(self, values):
+        import av
+
+        body, local = self.plan(values, True)
+        materials = video_material(local)
+        for _, _, _, data in materials:
+            with av.open(io.BytesIO(data)) as container:
+                stream = next(iter(container.streams.video), None)
+                if stream is None:
+                    raise Error("RelayVSR x2 requires a video stream")
+                if stream.duration is not None and stream.time_base is not None:
+                    duration = stream.duration * stream.time_base
+                else:
+                    duration = container.duration / av.time_base if container.duration is not None else None
+                check_relay_video(stream.width, stream.height, stream.average_rate, duration)
+        return body, materials
+
+    def run(self, prepared, config, progress):
+        try:
+            return super().run(prepared, config, progress)
+        except Error as exc:
+            if prepared[1] and "video could not be read" in str(exc).lower() and "HTTP 400" in str(exc):
+                raise Error(f"{exc}. Use a public HTTPS MP4/MOV direct link in video_url instead; disconnect video1.") from None
+            raise
 
 
 class PixVerse(_LegacyVideoNode):
@@ -431,9 +527,11 @@ class MaiTranscribe(_LowPriceNode):
 
 
 CLASSES = {"rmbg": RMBG3, "flash": FlashVSRPlus, "kandinsky": Kandinsky, "vivix": Vivix,
-           "pixverse": PixVerse, "flux": Flux31, "recraft": Recraft, "mai": MaiTranscribe}
+           "pixverse": PixVerse, "flux": Flux31, "recraft": Recraft, "mai": MaiTranscribe,
+           "relay": RelayVSR, "ben3": BEN3}
 DISPLAY_NAMES = {kind: f"zhenzhen-{name}（平价小屋）" for kind, name in {
     "rmbg": "RMBG3 去背景", "flash": "FlashVSR Plus 视频超分 2K", "kandinsky": "Kandinsky ImageSR 2 图像超分",
     "vivix": "Vivix W1.2 视频", "pixverse": "PixVerse V6 Max 视频", "flux": "FLUX 3.1 图像生成/编辑",
     "recraft": "Recraft V2 文生图", "mai": "MAI Transcribe 2.5 音频转录",
+    "relay": "RelayVSR 视频超分 ×2", "ben3": "BEN3 极速抠图",
 }.items()}
