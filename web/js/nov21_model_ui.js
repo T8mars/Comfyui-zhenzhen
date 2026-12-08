@@ -5,6 +5,7 @@ const kindOf = (name) => {
     const key = String(name ?? "").replace(/^ComflyConcurrent_(.*)_Submit$/, "$1");
     if (key === "T8Zhenzhen_Kling_V4_Long_Image_LowPrice") return "long";
     if (key === "T8Zhenzhen_Vivix_W12_LowPrice") return "vivix";
+    if (key === "T8Zhenzhen_HappyWan_LowPrice") return "happywan";
     if (key === "T8Zhenzhen_PixVerse_V6_Max_LowPrice") return "pixverse";
     if (key === "T8Zhenzhen_Flux_31_Image_LowPrice") return "flux31";
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
@@ -51,6 +52,24 @@ function refresh(node, kind) {
             progressive(family, reference, 4);
             show(family + "_urls", reference || connected(family + "_urls"));
         }
+    } else if (kind === "happywan") {
+        const model = String(widget("model")?.value ?? "");
+        const external = connected("model");
+        const reference = external || model.endsWith("-r2v");
+        const framed = model.endsWith("-i2v");
+        const edit = reference && widget("reference_task_type")?.value === "edit";
+        const prime = external || model.includes("-prime-");
+        const autoSelected = widget("duration_mode")?.value === "auto";
+        const populated = (name) => connected(name) || Boolean(String(widget(name)?.value ?? "").trim());
+        progressive("image", reference || framed, reference ? 50 : 2);
+        progressive("video", reference, 10);
+        progressive("audio", reference, 10);
+        show("image_urls", reference || framed || populated("image_urls"));
+        show("video_urls", reference || populated("video_urls"));
+        show("audio_urls", reference || populated("audio_urls"));
+        show("reference_task_type", reference || connected("reference_task_type"));
+        show("duration_mode", ((prime || autoSelected) && !edit) || connected("duration_mode"));
+        show("seconds", (!edit && !(prime && autoSelected)) || connected("seconds") || connected("duration_mode") || connected("reference_task_type"));
     } else if (kind === "pixverse") {
         const i2v = String(widget("model")?.value ?? "").endsWith("-i2v");
         setZhenzhenInputVisible(node, input("image1"), i2v || connected("model"));
@@ -111,8 +130,8 @@ function install(node, kind) {
         if (frame != null) cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => { frame = null; refresh(node, kind); });
     };
-    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type",
-        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse"].includes(kind) ? ["model"] : [])]) {
+    for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type", "reference_task_type",
+        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;

@@ -25,7 +25,7 @@ KEYS = {kind: f"T8Zhenzhen_{name}_LowPrice" for kind, name in {
     "rmbg": "RMBG3", "flash": "FlashVSR_Plus_2K", "kandinsky": "Kandinsky_ImageSR_2",
     "vivix": "Vivix_W12", "pixverse": "PixVerse_V6_Max", "flux": "Flux_31_Image",
     "recraft": "Recraft_V2", "mai": "MAI_Transcribe_25",
-    "relay": "RelayVSR_X2", "ben3": "BEN3",
+    "relay": "RelayVSR_X2", "ben3": "BEN3", "happywan": "HappyWan",
 }.items()}
 MiB = 1024 ** 2
 LIVE_SEED = lambda maximum: ("INT", {"default": -1, "min": -1, "max": maximum, "control_after_generate": True})
@@ -328,6 +328,128 @@ class RelayVSR(_LegacyVideoNode):
             raise
 
 
+HAPPYWAN_MODELS = [
+    f"happywan-{region}{tier}-{mode}"
+    for region in ("", "global-") for tier in ("standard", "prime") for mode in ("t2v", "i2v", "r2v")
+]
+HAPPYWAN_CAPS = {"image": 50, "video": 10, "audio": 10}
+
+
+def happywan_clip_duration(data, label):
+    import av
+
+    try:
+        with av.open(io.BytesIO(data)) as source:
+            track = next(iter(source.streams.video), None)
+            if track is None:
+                raise Error(f"{label} has no video stream")
+            if track.average_rate is None or not 24 <= track.average_rate <= 60:
+                raise Error(f"{label} must be 24–60 fps")
+            if track.duration is not None and track.time_base is not None:
+                return track.duration * track.time_base
+            if source.duration is not None:
+                from fractions import Fraction
+                return Fraction(source.duration, av.time_base)
+    except (av.error.FFmpegError, OSError) as error:
+        raise Error(f"Cannot read {label} as MP4/MOV") from error
+    raise Error(f"Cannot determine the duration of {label}")
+
+
+def happywan_durations(family, values):
+    if any(not 2 <= value <= 45 for value in values) or sum(values) > 45:
+        raise Error(f"HappyWan {family}: 2–45 seconds per clip, at most 45 seconds total")
+
+
+class HappyWan(_LegacyVideoNode):
+    DESCRIPTION = ("HappyWan Standard / Prime, domestic and global. I2V: image1 is the first frame; image2 is optional. "
+                   "R2V: reference, edit or Prime-only extend. Local video uploads use the gateway's 50 MB limit; "
+                   "for files above that limit, use a public direct URL (up to 100 MB per clip).")
+    RATIOS = ["adaptive", "16:9", "9:16", "4:3", "3:4", "1:1", "21:9"]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {
+                    "model": combo(HAPPYWAN_MODELS), "prompt": PROMPT,
+                    "seconds": ("INT", {"default": 5, "min": 2, "max": 45, "step": 1}),
+                    "resolution": combo(["480p", "720p", "1080p"], "720p"),
+                    "ratio": (cls.RATIOS, {"default": "adaptive", "tooltip": "Use adaptive for edit and extend."}),
+                    "generate_audio": ("BOOLEAN", {"default": True}),
+                }, "optional": {
+                    **slots("image", HAPPYWAN_CAPS["image"], "IMAGE"),
+                    **slots("video", HAPPYWAN_CAPS["video"], api.VIDEO_TYPE),
+                    **slots("audio", HAPPYWAN_CAPS["audio"], api.AUDIO_TYPE),
+                    **OPTIONS,
+                    "reference_task_type": (["reference", "edit", "extend"], {"default": "reference",
+                        "tooltip": "R2V only. Edit follows the first video; extend is Prime only and outputs the new segment."}),
+                    "duration_mode": (["fixed", "auto"], {"default": "fixed",
+                        "tooltip": "Auto is available on Prime; edit always follows the source duration."}),
+                    **{f"{family}_urls": ("STRING", {"default": "", "multiline": True,
+                        "tooltip": "Public HTTPS direct URL per line. In R2V, URLs precede connected inputs."})
+                       for family in HAPPYWAN_CAPS},
+                }}
+
+    @classmethod
+    def plan(cls, v, strict):
+        model = enum(v, "model", HAPPYWAN_MODELS)
+        mode = model.rsplit("-", 1)[-1]
+        prime = "-prime-" in model
+        task = enum(v, "reference_task_type", ["reference", "edit", "extend"]) if mode == "r2v" else "reference"
+        duration_mode = enum(v, "duration_mode", ["fixed", "auto"])
+        refs_by_kind = {kind: refs(v, kind, cap) for kind, cap in HAPPYWAN_CAPS.items()}
+        count = {kind: len(urls) + len(local) for kind, (urls, local) in refs_by_kind.items()}
+        ratio = enum(v, "ratio", cls.RATIOS)
+        if strict:
+            if mode == "t2v" and any(count.values()):
+                raise Error("T2V does not accept reference media")
+            if mode == "i2v":
+                urls, local = refs_by_kind["image"]
+                if not 1 <= count["image"] <= 2 or count["video"] or count["audio"]:
+                    raise Error("I2V requires a first image and accepts only one optional last image")
+                if urls and local:
+                    raise Error("For I2V use image sockets or URLs, not both")
+                if local and [name for name, _ in local] not in (["image1"], ["image1", "image2"]):
+                    raise Error("Connect image1 as the first frame before connecting image2")
+            if mode == "r2v" and not any(count.values()):
+                raise Error("R2V requires at least one image, video, or audio reference")
+            if task == "extend" and not prime:
+                raise Error("Extend is available only on HappyWan Prime")
+            if task in ("edit", "extend") and (not count["video"] or ratio != "adaptive"):
+                raise Error("Edit and extend require a reference video and ratio=adaptive")
+            if duration_mode == "auto" and not prime and task != "edit":
+                raise Error("Automatic duration is available on Prime or when editing an existing video")
+
+        meta = {"resolution": enum(v, "resolution", ["480p", "720p", "1080p"], "720p"),
+                "ratio": ratio, "generate_audio": boolean(v, "generate_audio", True)}
+        body = {"model": model, "prompt": text_field(v, "prompt", 20000, strict), "metadata": meta}
+        if task == "edit" or duration_mode == "auto":
+            meta["duration"] = -1
+        else:
+            body["seconds"] = video_seconds(v, 2, 45, 5)
+        if mode == "r2v":
+            meta["reference_task_type"] = task
+        for kind, field in (("image", "images"), ("video", "video_url"), ("audio", "audio_urls")):
+            urls, _ = refs_by_kind[kind]
+            if urls:
+                (body if kind == "image" else meta)[field] = urls
+        return body, {kind: local for kind, (_, local) in refs_by_kind.items()}
+
+    def prepare(self, values):
+        from fractions import Fraction
+
+        body, local = self.plan(values, True)
+        images = [("images", f"{name}.png", "image/png", spec.image_bytes(img, name, 30_000_000))
+                  for name, img in local["image"]]
+        videos = video_material(local["video"])
+        happywan_durations("video", [happywan_clip_duration(data, name) for _, name, _, data in videos])
+        audios, durations = [], []
+        for name, audio in local["audio"]:
+            data = spec.audio_bytes(audio, 15_000_000)
+            durations.append(Fraction(audio["waveform"].shape[-1], audio["sample_rate"]))
+            audios.append(("audio_urls", f"{name}.wav", "audio/wav", data))
+        happywan_durations("audio", durations)
+        return body, [*images, *videos, *audios]
+
+
 class PixVerse(_LegacyVideoNode):
     RATIOS = ["16:9", "4:3", "1:1", "3:4", "9:16", "2:3", "3:2", "21:9"]
     RESOLUTIONS = ["360p", "540p", "720p", "1080p"]
@@ -528,10 +650,11 @@ class MaiTranscribe(_LowPriceNode):
 
 CLASSES = {"rmbg": RMBG3, "flash": FlashVSRPlus, "kandinsky": Kandinsky, "vivix": Vivix,
            "pixverse": PixVerse, "flux": Flux31, "recraft": Recraft, "mai": MaiTranscribe,
-           "relay": RelayVSR, "ben3": BEN3}
+           "relay": RelayVSR, "ben3": BEN3, "happywan": HappyWan}
 DISPLAY_NAMES = {kind: f"zhenzhen-{name}（平价小屋）" for kind, name in {
     "rmbg": "RMBG3 去背景", "flash": "FlashVSR Plus 视频超分 2K", "kandinsky": "Kandinsky ImageSR 2 图像超分",
     "vivix": "Vivix W1.2 视频", "pixverse": "PixVerse V6 Max 视频", "flux": "FLUX 3.1 图像生成/编辑",
     "recraft": "Recraft V2 文生图", "mai": "MAI Transcribe 2.5 音频转录",
     "relay": "RelayVSR 视频超分 ×2", "ben3": "BEN3 极速抠图",
+    "happywan": "HappyWan 文生 / 图生 / 参考生视频",
 }.items()}

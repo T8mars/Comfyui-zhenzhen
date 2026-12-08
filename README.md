@@ -41,6 +41,12 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261209（v2.6.11）
+
+- 平价小屋新增独立 **HappyWan 视频节点**（`T8Zhenzhen_HappyWan_LowPrice`），覆盖国内与海外的 Standard／Prime 共 12 个型号，支持文生、首尾帧图生和参考生视频。
+- 参考生支持最多 50 张参考图、10 段视频及 10 段音频，素材接口逐个展开。视频编辑、Prime 续写及自动时长按文档接入并通过离线验证。
+- 12 个型号均经真实 API 生成可解码 MP4。新增 12 份空密钥[示例工作流](workflow)，每个型号一份。已有 680 份工作流未改动。更新后请重启 ComfyUI 并刷新页面。
+
 ### 20261207（v2.6.10）
 
 - 平价小屋新增 **RelayVSR 视频超分 ×2**（`comfyui-relayvsr-x2`）。公网 MP4 直链实测 `960×540 → 1920×1080`，输出带音轨的 10 位 HEVC MP4。上游目前可能拒绝读取本地上传后返回的素材链接；遇到此错误，请断开 `video1`，在 `video_url` 填入可直接下载的公网 HTTPS MP4/MOV 链接。
