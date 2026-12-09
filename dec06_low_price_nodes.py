@@ -19,6 +19,7 @@ KANDINSKY = "comfyui-kandinsky-imagesr-2"
 VIVIX = ["vivix-w1.2-global" + suffix for suffix in ("", "-auto", "-fast", "-ultrafast")]
 PIXVERSE = ["pixverse-v6-max" + suffix for suffix in ("-global-i2v", "-global-t2v", "-i2v", "-t2v")]
 FLUX = "flux-3.1-image"
+NB3_MODEL = "zhenzhen-image-nb-3"
 RECRAFT = "recraft-v2"
 MAI = "mai-transcribe-2.5"
 KEYS = {kind: f"T8Zhenzhen_{name}_LowPrice" for kind, name in {
@@ -26,6 +27,7 @@ KEYS = {kind: f"T8Zhenzhen_{name}_LowPrice" for kind, name in {
     "vivix": "Vivix_W12", "pixverse": "PixVerse_V6_Max", "flux": "Flux_31_Image",
     "recraft": "Recraft_V2", "mai": "MAI_Transcribe_25",
     "relay": "RelayVSR_X2", "ben3": "BEN3", "happywan": "HappyWan",
+    "nb3": "NB_3",
 }.items()}
 MiB = 1024 ** 2
 LIVE_SEED = lambda maximum: ("INT", {"default": -1, "min": -1, "max": maximum, "control_after_generate": True})
@@ -561,6 +563,34 @@ class Flux31(_Image):
         return body, local
 
 
+class NanoBanana3(_Image):
+    DESCRIPTION = ("Nano Banana 3 text-to-image or reference editing (up to 14 images). "
+                   "The seed only controls ComfyUI caching; it is not sent to the API.")
+    RATIOS = ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"]
+    RESOLUTIONS = ["1K", "2K", "4K"]
+    MAX_IMAGES = 14
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": combo([NB3_MODEL]), "prompt": PROMPT,
+                    "aspect_ratio": combo(cls.RATIOS), "resolution": combo(cls.RESOLUTIONS)},
+                "optional": {**slots("image", cls.MAX_IMAGES, "IMAGE"), **OPTIONS,
+                    "image_urls": ("STRING", {"default": "", "multiline": True,
+                        "tooltip": "Optional public HTTPS image URLs, one per line. URLs precede linked images, in prompt order."})}}
+
+    @classmethod
+    def plan(cls, values, strict):
+        urls, local = refs(values, "image", cls.MAX_IMAGES)
+        resolution = values.get("resolution", "1K")
+        if not isinstance(resolution, str) or resolution.upper() not in cls.RESOLUTIONS:
+            raise Error("resolution must be 1K, 2K, or 4K")
+        body = {"model": enum(values, "model", [NB3_MODEL]), "prompt": text_field(values, "prompt", 10000, strict),
+                "aspect_ratio": enum(values, "aspect_ratio", cls.RATIOS), "resolution": resolution.upper()}
+        if urls:
+            body["images"] = urls
+        return body, local
+
+
 class Recraft(_Image):
     RATIOS = ["1:1", "2:1", "1:2", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16"]
 
@@ -650,11 +680,12 @@ class MaiTranscribe(_LowPriceNode):
 
 CLASSES = {"rmbg": RMBG3, "flash": FlashVSRPlus, "kandinsky": Kandinsky, "vivix": Vivix,
            "pixverse": PixVerse, "flux": Flux31, "recraft": Recraft, "mai": MaiTranscribe,
-           "relay": RelayVSR, "ben3": BEN3, "happywan": HappyWan}
+           "relay": RelayVSR, "ben3": BEN3, "happywan": HappyWan, "nb3": NanoBanana3}
 DISPLAY_NAMES = {kind: f"zhenzhen-{name}（平价小屋）" for kind, name in {
     "rmbg": "RMBG3 去背景", "flash": "FlashVSR Plus 视频超分 2K", "kandinsky": "Kandinsky ImageSR 2 图像超分",
     "vivix": "Vivix W1.2 视频", "pixverse": "PixVerse V6 Max 视频", "flux": "FLUX 3.1 图像生成/编辑",
     "recraft": "Recraft V2 文生图", "mai": "MAI Transcribe 2.5 音频转录",
     "relay": "RelayVSR 视频超分 ×2", "ben3": "BEN3 极速抠图",
     "happywan": "HappyWan 文生 / 图生 / 参考生视频",
+    "nb3": "Nano Banana 3 文生图 / 参考图编辑",
 }.items()}

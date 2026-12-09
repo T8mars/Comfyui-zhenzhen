@@ -8,6 +8,7 @@ const kindOf = (name) => {
     if (key === "T8Zhenzhen_HappyWan_LowPrice") return "happywan";
     if (key === "T8Zhenzhen_PixVerse_V6_Max_LowPrice") return "pixverse";
     if (key === "T8Zhenzhen_Flux_31_Image_LowPrice") return "flux31";
+    if (key === "T8Zhenzhen_NB_3_LowPrice") return "nb3";
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
     if (key === "T8Zhenzhen_HeyGen_Avatar_6_LowPrice") return "heygen";
     if (key === "T8Zhenzhen_Moss_Image_LowPrice") return "moss";
@@ -77,6 +78,8 @@ function refresh(node, kind) {
         show("ratio", !i2v || connected("model") || connected("ratio"));
     } else if (kind === "flux31") {
         progressive("image", true, 10);
+    } else if (kind === "nb3") {
+        progressive("image", true, 14);
     } else if (kind === "gk-v15") {
         progressive("image", widget("model")?.value === "zhenzhen-image-gk-v15-edit" || connected("model"));
     } else if (kind === "moss") {

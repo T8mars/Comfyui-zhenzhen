@@ -10,6 +10,7 @@ const LOW_PRICE_NODE_NAMES = new Set([
     "T8Zhenzhen_Vivix_W12_LowPrice",
     "T8Zhenzhen_PixVerse_V6_Max_LowPrice",
     "T8Zhenzhen_Flux_31_Image_LowPrice",
+    "T8Zhenzhen_NB_3_LowPrice",
     "T8Zhenzhen_Recraft_V2_LowPrice",
     "T8Zhenzhen_MAI_Transcribe_25_LowPrice",
     "T8Zhenzhen_Anima_V1_T2I_LowPrice",

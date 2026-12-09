@@ -41,6 +41,12 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261209（v2.6.13）
+
+- 平价小屋新增独立 **Nano Banana 3** 节点（`zhenzhen-image-nb-3`），支持文生图和多参考图编辑、1K／2K／4K 及 14 种画面比例。普通和并发节点均可逐个展开至 14 个参考图接口。
+- 1K 文生图与双参考图编辑均通过真实 API 测试。14 个参考图接口的连线及保存重载已经在 ComfyUI 验证；2K、4K 和 14 图同时生成未做 API 实测。旧版 NB 节点与工作流不变。
+- 附 2 份空密钥[示例工作流](workflow)和两张参考图片。升级后请重启 ComfyUI 并刷新页面。
+
 ### 20261209（v2.6.12）
 
 - 平价小屋新增独立 **Tripo H v3.5** 节点，包含文生 3D、单图生 3D、多视图生 3D。多视图支持 2–4 张图，按正、左、后、右顺序连接。
