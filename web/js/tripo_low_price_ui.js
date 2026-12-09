@@ -1,7 +1,8 @@
 import { app } from "../../../scripts/app.js";
 import { enableZhenzhenConcreteInputVisibility, resizeZhenzhenNode, setZhenzhenInputVisible, setZhenzhenWidgetVisible } from "./dynamic_widget_ui.js";
 
-const FAMILIES = { T8Zhenzhen_Tripo_Generate_LowPrice: "generate", T8Zhenzhen_Tripo_Texture_LowPrice: "texture", T8Zhenzhen_Tripo_Retopology_LowPrice: "retopology",
+const FAMILIES = { T8Zhenzhen_Tripo_Generate_LowPrice: "generate", T8Zhenzhen_Tripo_Generate35_LowPrice: "generate35",
+    T8Zhenzhen_Tripo_Texture_LowPrice: "texture", T8Zhenzhen_Tripo_Retopology_LowPrice: "retopology",
     T8Zhenzhen_Tripo_Mesh_LowPrice: "mesh", T8Zhenzhen_Tripo_Convert_LowPrice: "convert", T8Zhenzhen_Tripo_Splat_LowPrice: "splat" };
 const INSTALLED = Symbol("zhenzhenTripoUI");
 
@@ -37,6 +38,20 @@ function refresh(node, family) {
                 : h3 && value("geometry_quality") === "detailed" ? 2000000 : model.includes("v2.5") ? 500000
                 : model.includes("v3.0") ? 1000000 : 1500000;
         }
+    } else if (family === "generate35") {
+        const text = model.endsWith("-text-to-3d"), multi = model.endsWith("-multiview-to-3d");
+        const linked = (name) => node.inputs?.some(input => input.name === name && input.link != null);
+        const anyModel = linked("model");
+        const parts = value("generate_parts") === "true" && !linked("generate_parts");
+        const textured = !parts && (value("texture") !== "false" || value("pbr") !== "false" || linked("texture") || linked("pbr"));
+        show(["prompt", "negative_prompt", "image_seed"], anyModel || text);
+        show(["enable_image_autofix"], anyModel || !text);
+        show(["texture", "pbr"], !parts);
+        show(["texture_quality", "auto_size", "texture_seed", "delight"], textured);
+        show(["texture_alignment", "orientation"], textured && (anyModel || !text));
+        images = minimum = anyModel || multi ? 4 : text ? 0 : 1;
+        const face = widget("face_limit");
+        if (face?.options) face.options.max = value("geometry_quality") === "detailed" || linked("geometry_quality") ? 5000000 : 2000000;
     } else if (family === "texture") {
         const mode = value("texture_prompt_mode");
         show(["texture_prompt_text", "style_image_url"], mode === "text");
@@ -93,7 +108,7 @@ function install(node, family) {
         if (node.zhenzhenTripoFrame != null) cancelAnimationFrame(node.zhenzhenTripoFrame);
         node.zhenzhenTripoFrame = requestAnimationFrame(() => { node.zhenzhenTripoFrame = null; refresh(node, family); });
     };
-    for (const field of ["model", "texture_prompt_mode", "input_mode", "seg_type", "quad", "texture", "pbr", "geometry_quality", "format", "flatten_bottom", "ref_image_url"]) {
+    for (const field of ["model", "texture_prompt_mode", "input_mode", "seg_type", "quad", "texture", "pbr", "geometry_quality", "generate_parts", "format", "flatten_bottom", "ref_image_url"]) {
         const widget = node.widgets?.find((item) => item.name === field);
         if (!widget) continue;
         const callback = widget.callback;

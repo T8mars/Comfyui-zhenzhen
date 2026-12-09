@@ -1,4 +1,4 @@
-"""Credential-free examples for all 25 Tripo models and four linked variants."""
+"""Credential-free examples for all Tripo models and four linked variants."""
 
 import copy
 import json
@@ -55,7 +55,7 @@ def main():
         for model in models:
             workflow = start(model)
             values = {"model": model}
-            if family == "generate" and "text-to-3d" in model:
+            if family in ("generate", "generate35") and "text-to-3d" in model:
                 values["prompt"] = "A simple low-poly toy robot with a square head, two arms and two legs."
             if family in ("convert", "texture", "retopology", "mesh"):
                 values["model_url"] = "https://example.com/model.glb"
@@ -68,7 +68,7 @@ def main():
                 before = add(workflow, "mesh", {"model": "tripo-mesh-segment-v1", "model_url": "https://example.com/model.glb"}, [450, 40])
                 node["pos"] = [1100, 40]
                 link_widget(workflow, before, 4, node, "tripo_segment_task_id")
-            if family == "generate" and "text-to-3d" not in model:
+            if family in ("generate", "generate35") and "text-to-3d" not in model:
                 for index in range(1, 3 if "multiview" in model else 2):
                     image(workflow, node, index)
             if family == "splat" or model.endswith("smartsegment"):

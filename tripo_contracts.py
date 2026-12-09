@@ -14,8 +14,10 @@ except ImportError:
 
 GENERATE_MODELS = [f"tripo-{family}-{mode}-to-3d" for family in ("h-v3.1", "h-v3.0", "h-v2.5", "p-p2", "p-p1")
                    for mode in ("text", "image", "multiview")]
+H35_MODELS = [f"tripo-h-v3.5-{mode}-to-3d" for mode in ("text", "image", "multiview")]
 MODELS = {
     "generate": GENERATE_MODELS,
+    "generate35": H35_MODELS,
     "texture": ["tripo-texture-v3.0", "tripo-texture-v2.5"],
     "retopology": ["tripo-retopology-v2", "tripo-retopology-v1"],
     "mesh": ["tripo-mesh-segment-v1", "tripo-mesh-segment-v2", "tripo-mesh-smartsegment", "tripo-mesh-complete"],
@@ -84,12 +86,15 @@ FIELDS["texture_size"][1]["tooltip"] = "0 omits; explicit values 256-8192 | 0使
 FIELDS["compress"][1]["tooltip"] = "Compressed GLB requires a Meshopt-capable viewer | 压缩GLB需要支持Meshopt的查看器"
 BOOL_FIELDS = ("texture", "pbr", "export_uv", "enable_image_autofix", "auto_size", "quad", "smart_low_poly",
                "generate_parts", "bake", "split_by_connectivity", "force_symmetry", "flatten_bottom",
-               "pivot_to_center_bottom", "export_vertex_colors", "pack_uv", "with_animation", "animate_in_place")
+               "pivot_to_center_bottom", "export_vertex_colors", "pack_uv", "with_animation", "animate_in_place", "delight")
 FIELDS.update({field: choice(BOOLEAN) for field in BOOL_FIELDS})
 FAMILY_FIELDS = {
     "generate": ["prompt", "face_limit", "texture", "pbr", "export_uv", "texture_quality", "geometry_quality", "quad",
                  "auto_size", "smart_low_poly", "generate_parts", "compress", "texture_alignment", "orientation", "export_orientation",
                  "input_mode", "multiview_task_id", "enable_image_autofix", "negative_prompt", "image_seed", "model_seed", "texture_seed"],
+    "generate35": ["prompt", "face_limit", "texture", "pbr", "export_uv", "texture_quality", "geometry_quality",
+                   "auto_size", "generate_parts", "delight", "texture_alignment", "orientation",
+                   "enable_image_autofix", "negative_prompt", "image_seed", "model_seed", "texture_seed"],
     "texture": ["model_url", "texture_prompt_mode", "texture_prompt_text", "texture_image_url", *[f"texture_{v}_image_url" for v in VIEWS],
                 "style_image_url", "part_names", "pbr", "texture_quality", "texture_alignment", "bake", "texture_seed", "compress"],
     "retopology": ["model_url", "face_limit", "quad", "bake", "part_names"],
@@ -100,6 +105,17 @@ FAMILY_FIELDS = {
                 "fbx_preset", "with_animation", "animate_in_place", "part_names", "export_orientation"],
     "splat": ["model_seed"],
 }
+H35_FIELD_OVERRIDES = {
+    "texture_quality": choice(["api_default", "standard", "fast", "detailed", "extreme"]),
+    "face_limit": ("INT", {"default": 0, "min": 0, "max": 5000000,
+        "tooltip": "0 = automatic; 5,000–2,000,000 for Standard; up to 5,000,000 for Detailed."}),
+}
+
+
+def field_spec(family, field):
+    if family == "generate35" and field in H35_FIELD_OVERRIDES:
+        return H35_FIELD_OVERRIDES[field]
+    return FIELDS[field]
 
 
 def model_for(family, kwargs):
@@ -140,6 +156,18 @@ def active_fields(family, kwargs):
             fields -= {"texture_quality", "auto_size", "compress"}
         if not (enabled(kwargs, "texture", True) or enabled(kwargs, "pbr", True)):
             fields -= {"texture_quality", "texture_alignment", "orientation", "texture_seed"}
+    elif family == "generate35":
+        text_mode = model.endswith("text-to-3d")
+        parts = enabled(kwargs, "generate_parts")
+        textured = not parts and (enabled(kwargs, "texture", True) or enabled(kwargs, "pbr", True))
+        if text_mode:
+            fields -= {"texture_alignment", "orientation", "enable_image_autofix"}
+        else:
+            fields -= {"prompt", "negative_prompt", "image_seed"}
+        if not textured:
+            fields -= {"texture_quality", "texture_alignment", "orientation", "auto_size", "texture_seed", "delight"}
+        if parts:
+            fields -= {"texture", "pbr"}
     elif family == "texture":
         mode = kwargs.get("texture_prompt_mode", "text")
         if mode != "text":
@@ -211,8 +239,9 @@ def part_names(value):
 
 def image_roles(family, kwargs):
     model = model_for(family, kwargs)
-    if family == "generate":
-        if "text-to-3d" in model or ("multiview" in model and kwargs.get("input_mode", "views") == "multiviewTaskId"):
+    if family in ("generate", "generate35"):
+        reuse = family == "generate" and "multiview" in model and kwargs.get("input_mode", "views") == "multiviewTaskId"
+        if "text-to-3d" in model or reuse:
             return {}
         return {f"image{i}": None for i in range(1, 5 if "multiview" in model else 2)}
     if family == "splat":
@@ -233,6 +262,8 @@ def image_roles(family, kwargs):
 
 def validate(family, kwargs, strict=False):
     model = model_for(family, kwargs)
+    if family == "generate35" and (kwargs.get("input_mode", "views") != "views" or kwargs.get("multiview_task_id")):
+        raise SeedanceAPIError("Tripo H3.5 uses direct front/left/back/right views; multiviewTaskId is unsupported")
     fields, roles = active_fields(family, kwargs), image_roles(family, kwargs)
     images = references(kwargs, 4)
     for index, _ in images:
@@ -241,11 +272,11 @@ def validate(family, kwargs, strict=False):
     if kwargs.get("style_image") is not None and "style_image" not in roles:
         raise SeedanceAPIError("style_image applies only to text-driven retexturing")
     for field in fields:
-        value = kwargs.get(field, FIELDS[field][1]["default"])
+        spec, options = field_spec(family, field)
+        value = kwargs.get(field, options["default"])
         if field == "part_names":
             part_names(value)
             continue
-        spec, options = FIELDS[field]
         if isinstance(spec, list):
             if value not in spec:
                 raise SeedanceAPIError(f"Unsupported Tripo {field}")
@@ -271,8 +302,10 @@ def validate(family, kwargs, strict=False):
     if "negative_prompt" in fields and len(kwargs.get("negative_prompt") or "") > 255:
         raise SeedanceAPIError("negative_prompt must not exceed 255 characters")
     count = kwargs.get("face_limit", 0)
-    if family == "generate" and count:
-        if model.startswith("tripo-p-p1"):
+    if family in ("generate", "generate35") and count:
+        if family == "generate35":
+            lower, upper = 5000, 5000000 if kwargs.get("geometry_quality") == "detailed" else 2000000
+        elif model.startswith("tripo-p-p1"):
             lower, upper = 50, 20000
         elif model.startswith("tripo-p-p2"):
             lower, upper = 48, 25000 if enabled(kwargs, "quad") else 50000
@@ -289,7 +322,7 @@ def validate(family, kwargs, strict=False):
         raise SeedanceAPIError("Conversion face_limit must be 500-2000000 or 0 to omit")
     if "texture_size" in fields and 0 < kwargs.get("texture_size", 0) < 256:
         raise SeedanceAPIError("texture_size must be 256-8192 or 0 to omit")
-    if "generate_parts" in fields and enabled(kwargs, "generate_parts"):
+    if family == "generate" and "generate_parts" in fields and enabled(kwargs, "generate_parts"):
         if enabled(kwargs, "texture", True) or enabled(kwargs, "pbr", True) or enabled(kwargs, "quad"):
             raise SeedanceAPIError("generate_parts requires texture=false, pbr=false and quad=false")
     if "transform" in fields and (strict or kwargs.get("transform", "") is not None):
@@ -301,8 +334,8 @@ def validate(family, kwargs, strict=False):
             raise SeedanceAPIError("transform requires 16 finite column-major numbers")
     if not strict:
         return True
-    if family == "generate" and "text-to-3d" not in model:
-        if "multiview" in model and kwargs.get("input_mode", "views") == "multiviewTaskId":
+    if family in ("generate", "generate35") and "text-to-3d" not in model:
+        if family == "generate" and "multiview" in model and kwargs.get("input_mode", "views") == "multiviewTaskId":
             if not kwargs.get("multiview_task_id", "").strip():
                 raise SeedanceAPIError("A Tripo multiview_task_id is required")
         else:
@@ -334,7 +367,7 @@ def payload(family, kwargs, uploaded):
     model, fields = model_for(family, kwargs), active_fields(family, kwargs)
     result, metadata = {"model": model}, {}
     for field in fields:
-        value = kwargs.get(field, FIELDS[field][1]["default"])
+        value = kwargs.get(field, field_spec(family, field)[1]["default"])
         if field == "prompt":
             result["prompt"] = value.strip()
         elif field == "part_names":

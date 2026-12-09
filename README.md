@@ -41,6 +41,12 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261209（v2.6.12）
+
+- 平价小屋新增独立 **Tripo H v3.5** 节点，包含文生 3D、单图生 3D、多视图生 3D。多视图支持 2–4 张图，按正、左、后、右顺序连接。
+- 3 个模型均通过真实 API 测试并返回可解码 GLB；ComfyUI 原生 3D 预览和 GLB 保存已验证。原有 Tripo 模型与工作流不变。
+- 附 3 份空密钥[示例工作流](workflow)及正面、左侧两张示例图片。升级后请重启 ComfyUI 并刷新页面。
+
 ### 20261209（v2.6.11）
 
 - 平价小屋新增独立 **HappyWan 视频节点**（`T8Zhenzhen_HappyWan_LowPrice`），覆盖国内与海外的 Standard／Prime 共 12 个型号，支持文生、首尾帧图生和参考生视频。

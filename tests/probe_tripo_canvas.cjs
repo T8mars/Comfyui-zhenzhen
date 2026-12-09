@@ -26,7 +26,7 @@ function nonblank(buffer) {
         await page.keyboard.press("Escape");
         const folder = path.join(__dirname, "..", "workflow");
         const files = fs.readdirSync(folder).filter((name) => /^zhenzhen-tripo-.*-lowprice\.json$/.test(name));
-        assert.equal(files.length, 29);
+        assert.equal(files.length, 32);
         for (const filename of files) {
             const workflow = JSON.parse(fs.readFileSync(path.join(folder, filename), "utf8"));
             const report = await page.evaluate(async (workflow) => {

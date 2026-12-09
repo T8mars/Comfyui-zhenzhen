@@ -37,7 +37,7 @@ class Tripo3DBase:
     @classmethod
     def INPUT_TYPES(cls):
         required = {"model": (tripo.MODELS[cls.FAMILY], {"default": tripo.MODELS[cls.FAMILY][0]})}
-        required.update({field: tripo.FIELDS[field] for field in tripo.FAMILY_FIELDS[cls.FAMILY]})
+        required.update({field: tripo.field_spec(cls.FAMILY, field) for field in tripo.FAMILY_FIELDS[cls.FAMILY]})
         optional = {f"image{i}": ("IMAGE", {"tooltip": f"{view}; front/left/back/right; one image per socket"})
                     for i, view in enumerate(tripo.VIEWS, 1)}
         if cls.FAMILY == "texture":
@@ -93,6 +93,12 @@ class T8ZhenzhenTripoGenerate(Tripo3DBase):
     pass
 
 
+class T8ZhenzhenTripoGenerate35(Tripo3DBase):
+    FAMILY = "generate35"
+    DESCRIPTION = ("Tripo H v3.5, text/image/multiview. Multiview needs 2–4 images in front, left, back, right order. "
+                   "Connect FILE_3D to Preview 3D and Save GLB.")
+
+
 class T8ZhenzhenTripoTexture(Tripo3DBase):
     FAMILY = "texture"
 
@@ -117,5 +123,6 @@ class T8ZhenzhenTripoSplat(Tripo3DBase):
 
 TRIPO_CLASSES = {"generate": T8ZhenzhenTripoGenerate, "texture": T8ZhenzhenTripoTexture,
     "retopology": T8ZhenzhenTripoRetopology, "mesh": T8ZhenzhenTripoMesh,
-    "convert": T8ZhenzhenTripoConvert, "splat": T8ZhenzhenTripoSplat}
+    "convert": T8ZhenzhenTripoConvert, "splat": T8ZhenzhenTripoSplat,
+    "generate35": T8ZhenzhenTripoGenerate35}
 TRIPO_KEYS = {family: f"T8Zhenzhen_Tripo_{family.title()}_LowPrice" for family in TRIPO_CLASSES}

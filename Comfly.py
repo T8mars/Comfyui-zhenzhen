@@ -26323,6 +26323,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "T8Zhenzhen_Seedream_55_Layers_LowPrice": "zhenzhen-Seedream / Dola 5.5 图像分层（平价小屋）",
     "T8Zhenzhen_Seedance_25_Draft_To_Video_LowPrice": "zhenzhen-Seedance 2.5 草稿转高清（平价小屋）",
     TRIPO_KEYS["generate"]: "zhenzhen-Tripo 3D生成（文本/单图/多视图·15合1·平价小屋）",
+    TRIPO_KEYS["generate35"]: "zhenzhen-Tripo H v3.5（文生/单图/多视图·平价小屋）",
     TRIPO_KEYS["texture"]: "zhenzhen-Tripo 重新贴图（v3.0/v2.5·平价小屋）",
     TRIPO_KEYS["retopology"]: "zhenzhen-Tripo 重拓扑（v2/v1·平价小屋）",
     TRIPO_KEYS["mesh"]: "zhenzhen-Tripo 网格分割/智能分割/补全（平价小屋）",

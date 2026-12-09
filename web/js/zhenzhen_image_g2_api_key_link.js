@@ -46,6 +46,7 @@ const LOW_PRICE_NODE_NAMES = new Set([
     "T8Zhenzhen_Seedream_55_Layers_LowPrice",
     "T8Zhenzhen_Seedance_25_Draft_To_Video_LowPrice",
     "T8Zhenzhen_Tripo_Generate_LowPrice",
+    "T8Zhenzhen_Tripo_Generate35_LowPrice",
     "T8Zhenzhen_Tripo_Texture_LowPrice",
     "T8Zhenzhen_Tripo_Retopology_LowPrice",
     "T8Zhenzhen_Tripo_Mesh_LowPrice",

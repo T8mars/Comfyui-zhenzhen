@@ -28,7 +28,7 @@ KEYS = nodes.TRIPO_KEYS
 
 def minimal(family, model):
     kwargs = {"model": model}
-    if family == "generate":
+    if family in ("generate", "generate35"):
         if "text-to-3d" in model:
             kwargs["prompt"] = "A simple blue toy robot"
         else:
@@ -83,10 +83,10 @@ class TripoContractTests(unittest.TestCase):
         self.assertTrue(nodes.T8ZhenzhenTripoGenerate.VALIDATE_INPUTS(prompt=None, face_limit=None))
         self.assertIsNot(nodes.T8ZhenzhenTripoGenerate.VALIDATE_INPUTS(strict=True, prompt=None), True)
 
-    def test_all_25_models_have_one_function_group_and_minimal_payload(self):
+    def test_all_28_models_have_one_function_group_and_minimal_payload(self):
         models = [model for group in api.MODELS.values() for model in group]
-        self.assertEqual(len(models), 25)
-        self.assertEqual(len(set(models)), 25)
+        self.assertEqual(len(models), 28)
+        self.assertEqual(len(set(models)), 28)
         for family, group in api.MODELS.items():
             for model in group:
                 with self.subTest(model=model):
@@ -423,9 +423,9 @@ class TripoArtifactTests(unittest.TestCase):
                 with self.assertRaises((SeedanceAPIError, ValueError)):
                     artifacts.validate_file(str(path), format_)
 
-    def test_29_workflows_cover_all_models_and_have_no_keys(self):
+    def test_32_workflows_cover_all_models_and_have_no_keys(self):
         paths = [path for path in (ROOT / "workflow").glob("zhenzhen-tripo-*-lowprice.json")]
-        self.assertEqual(len(paths), 29)
+        self.assertEqual(len(paths), 32)
         models = set()
         for path in paths:
             data = json.loads(path.read_text(encoding="utf-8"))
