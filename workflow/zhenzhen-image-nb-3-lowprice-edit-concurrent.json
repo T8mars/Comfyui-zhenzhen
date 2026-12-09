@@ -1,0 +1,702 @@
+{
+  "id": "7af8bb30-dafd-556f-aaf2-14fa0521622c",
+  "revision": 0,
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "T8Zhenzhen_API_Settings",
+      "pos": [
+        30,
+        680
+      ],
+      "size": [
+        350,
+        174
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "apikey",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "api_config",
+          "type": "ZHENZHEN_SEEDANCE2_CONFIG",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "T8Zhenzhen_API_Settings",
+        "cnr_id": "zhenzhen",
+        "ver": "2.3.8"
+      },
+      "widgets_values": [
+        "seedance_low_price",
+        "",
+        "",
+        false
+      ],
+      "title": "Zhenzhen API Settings（平价AI小屋）"
+    },
+    {
+      "id": 2,
+      "type": "ComflyConcurrent_T8Zhenzhen_NB_3_Discount_LowPrice_Submit",
+      "pos": [
+        450,
+        40
+      ],
+      "size": [
+        500,
+        310
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image1",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": 2
+        },
+        {
+          "name": "image2",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": 3
+        },
+        {
+          "name": "image3",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image4",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image5",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image6",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image7",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image8",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image9",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image10",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image11",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image12",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image13",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "image14",
+          "type": "IMAGE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "api_config",
+          "type": "ZHENZHEN_SEEDANCE2_CONFIG",
+          "shape": 7,
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "task",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComflyConcurrent_T8Zhenzhen_NB_3_Discount_LowPrice_Submit",
+        "cnr_id": "zhenzhen"
+      },
+      "widgets_values": [
+        "Recolor the teapot in image 1 to cobalt blue to match image 2.",
+        "1K",
+        "auto",
+        false,
+        0,
+        "fixed"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "LoadImage",
+      "pos": [
+        30,
+        40
+      ],
+      "size": [
+        300,
+        280
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage",
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0"
+      },
+      "widgets_values": [
+        "nb3_reference_teapot.png",
+        "image"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "LoadImage",
+      "pos": [
+        30,
+        360
+      ],
+      "size": [
+        300,
+        280
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage",
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0"
+      },
+      "widgets_values": [
+        "nb3_reference_blue.png",
+        "image"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "ComflyConcurrent_Image_Await",
+      "pos": [
+        1100,
+        40
+      ],
+      "size": [
+        550,
+        650
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "task_1",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": 4
+        },
+        {
+          "name": "task_2",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_3",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_4",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_5",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_6",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_7",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_8",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_9",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_10",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_11",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_12",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_13",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_14",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_15",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_16",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_17",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_18",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_19",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_20",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_21",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_22",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_23",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_24",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_25",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_26",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_27",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_28",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_29",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_30",
+          "type": "COMFLY_IMAGE_FUTURE",
+          "shape": 7,
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image_1",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "image_2",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_3",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_4",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_5",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_6",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_7",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_8",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_9",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_10",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_11",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_12",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_13",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_14",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_15",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_16",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_17",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_18",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_19",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_20",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_21",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_22",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_23",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_24",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_25",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_26",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_27",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_28",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_29",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "image_30",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComflyConcurrent_Image_Await",
+        "cnr_id": "zhenzhen"
+      },
+      "widgets_values": [
+        "fail_fast"
+      ]
+    },
+    {
+      "id": 6,
+      "type": "SaveImage",
+      "pos": [
+        1600,
+        40
+      ],
+      "size": [
+        350,
+        250
+      ],
+      "flags": {},
+      "mode": 0,
+      "order": 5,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "zhenzhen/zhenzhen-image-nb-3-lowprice-edit-concurrent"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      1,
+      2,
+      14,
+      "ZHENZHEN_SEEDANCE2_CONFIG"
+    ],
+    [
+      2,
+      3,
+      0,
+      2,
+      0,
+      "IMAGE"
+    ],
+    [
+      3,
+      4,
+      0,
+      2,
+      1,
+      "IMAGE"
+    ],
+    [
+      4,
+      2,
+      0,
+      5,
+      0,
+      "COMFLY_IMAGE_FUTURE"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7,
+      "offset": [
+        20,
+        20
+      ]
+    }
+  },
+  "version": 0.4
+}

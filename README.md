@@ -41,6 +41,13 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261210（v2.6.15）
+
+- 新增 **MiniMax H3 极速换角 Token**（`minimax-h3-comfyui-charswap-fast-token`）：单人物参考图 + 单源视频，不传提示词。5 秒档实测返回 2176×1216、124 帧、含音轨的 MP4；附普通及并发示例。
+- 新增 **Nano Banana 3 图层拆分**（`zhenzhen-image-nb-3-layer-decomposition`）：支持 3–6 层，自动按从下到上的顺序保存全部原始 PNG。实测 1K 的一张背景和两张透明前景均已下载并解码。
+- 新增独立 **Nano Banana 3 低价版**（`zhenzhen-image-nb-3-lowprice`）：1K 文生图和双参考图编辑已实测。普通和并发节点的 14 个参考图接口均已验证逐个展开、连线和保存重载。2K／4K／8K 和 14 图同时提交未做 API 实测。
+- 附 6 份空密钥的[示例工作流](workflow)及 5 份素材。旧节点和旧工作流不变。更新后请重启 ComfyUI 并刷新页面。
+
 ### 20261209（v2.6.14）
 
 - 贞贞的 AI 工坊新增独立 **Nano-Banana-3** 节点，固定使用 ai.t8star.org，与平价小屋版独立。支持 1K、2K、4K、8K 文生图和参考图编辑。
