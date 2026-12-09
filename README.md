@@ -41,6 +41,12 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261210（v2.6.16）
+
+- 新增 **LTX 视频去字幕／水印**（`ltx-subtitle-watermark-remove`）：接收一段 5–20 秒视频。自制素材实测去除了字幕与角标，部分背景会被重绘。
+- 新增 **FLUX 3.1 Video**（`flux-3.1-video`）：一个节点支持文生、首帧图生和图／视频／音频混合参考，合计最多 8 个参考素材，始终带音轨。三个模式均通过 720p 档真实 API 测试；更高档位和 8 素材满载未做付费实测。
+- 两个节点都有普通版和并发版。附 6 份空密钥的[示例工作流](workflow)及 4 份自制素材。已有工作流未改动，更新后请重启 ComfyUI 并刷新页面。
+
 ### 20261210（v2.6.15）
 
 - 新增 **MiniMax H3 极速换角 Token**（`minimax-h3-comfyui-charswap-fast-token`）：单人物参考图 + 单源视频，不传提示词。5 秒档实测返回 2176×1216、124 帧、含音轨的 MP4；附普通及并发示例。

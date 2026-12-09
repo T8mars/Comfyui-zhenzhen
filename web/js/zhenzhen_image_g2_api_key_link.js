@@ -14,6 +14,8 @@ const LOW_PRICE_NODE_NAMES = new Set([
     "T8Zhenzhen_Minimax_H3_CharSwap_Fast_Token_LowPrice",
     "T8Zhenzhen_NB_3_Layer_Decomposition_LowPrice",
     "T8Zhenzhen_NB_3_Discount_LowPrice",
+    "T8Zhenzhen_LTX_Subtitle_Watermark_Remove_LowPrice",
+    "T8Zhenzhen_Flux_31_Video_LowPrice",
     "T8Zhenzhen_Recraft_V2_LowPrice",
     "T8Zhenzhen_MAI_Transcribe_25_LowPrice",
     "T8Zhenzhen_Anima_V1_T2I_LowPrice",

@@ -8,6 +8,7 @@ const kindOf = (name) => {
     if (key === "T8Zhenzhen_HappyWan_LowPrice") return "happywan";
     if (key === "T8Zhenzhen_PixVerse_V6_Max_LowPrice") return "pixverse";
     if (key === "T8Zhenzhen_Flux_31_Image_LowPrice") return "flux31";
+    if (key === "T8Zhenzhen_Flux_31_Video_LowPrice") return "flux31video";
     if (key === "T8Zhenzhen_NB_3_LowPrice" || key === "T8Zhenzhen_Nano_Banana_3_Workshop" || key === "T8Zhenzhen_NB_3_Discount_LowPrice") return "nb3";
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
     if (key === "T8Zhenzhen_HeyGen_Avatar_6_LowPrice") return "heygen";
@@ -78,6 +79,22 @@ function refresh(node, kind) {
         show("ratio", !i2v || connected("model") || connected("ratio"));
     } else if (kind === "flux31") {
         progressive("image", true, 10);
+    } else if (kind === "flux31video") {
+        const mode = connected("generation_type") ? "auto" : widget("generation_type")?.value;
+        const families = ["image", "video", "audio"];
+        const counts = families.map((family) => {
+            const sockets = (node.inputs ?? []).filter((slot) => new RegExp(`^${family}\\d+$`).test(slot.name) && slot.link != null).length;
+            const direct = String(widget(family + "_urls")?.value ?? "").split(/\r?\n/).filter((url) => url.trim()).length;
+            return [sockets, direct];
+        });
+        const remaining = Math.max(0, 8 - counts.reduce((sum, [linked, urls]) => sum + linked + urls, 0));
+        for (const [index, family] of families.entries()) {
+            const enabled = mode !== "text" && (mode !== "frame" || family === "image");
+            const field = family + "_urls";
+            const [linked, urls] = counts[index];
+            progressive(family, enabled, mode === "frame" ? Math.max(0, 1 - urls) : linked + remaining);
+            show(field, (enabled && (mode === "frame" ? linked === 0 : remaining > 0)) || urls > 0 || connected(field));
+        }
     } else if (kind === "nb3") {
         progressive("image", true, 14);
     } else if (kind === "gk-v15") {
@@ -134,6 +151,7 @@ function install(node, kind) {
         frame = requestAnimationFrame(() => { frame = null; refresh(node, kind); });
     };
     for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type", "reference_task_type",
+        ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
         ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
