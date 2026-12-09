@@ -8,7 +8,7 @@ const kindOf = (name) => {
     if (key === "T8Zhenzhen_HappyWan_LowPrice") return "happywan";
     if (key === "T8Zhenzhen_PixVerse_V6_Max_LowPrice") return "pixverse";
     if (key === "T8Zhenzhen_Flux_31_Image_LowPrice") return "flux31";
-    if (key === "T8Zhenzhen_NB_3_LowPrice") return "nb3";
+    if (key === "T8Zhenzhen_NB_3_LowPrice" || key === "T8Zhenzhen_Nano_Banana_3_Workshop") return "nb3";
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
     if (key === "T8Zhenzhen_HeyGen_Avatar_6_LowPrice") return "heygen";
     if (key === "T8Zhenzhen_Moss_Image_LowPrice") return "moss";
