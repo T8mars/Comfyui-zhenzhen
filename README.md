@@ -41,6 +41,12 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261211（v2.6.17）
+
+- 新增独立的 **Seedance 2.0 满血折扣版**和 **Seedance 2.5 满血折扣版**，每代含文生、首尾帧图生和多模态参考三个模型。六个模型在 480p、4 秒档均通过真实 API 测试，返回可解码且带音轨的 MP4。720p 和满载参考素材未做生成实测。
+- 新增独立的 **Nano Banana 3 图层拆分低价版**（`zhenzhen-image-nb-3-layer-decomposition-lowprice`），支持 3–6 层。实测保存了三张 1024×1024 原始 PNG：一张不透明背景、两张透明前景。
+- 新增 9 份空密钥的[示例工作流](workflow)（7 份普通、2 份并发）及 5 份自制素材。715 份旧工作流未改动，更新后请重启 ComfyUI 并刷新页面。
+
 ### 20261210（v2.6.16）
 
 - 新增 **LTX 视频去字幕／水印**（`ltx-subtitle-watermark-remove`）：接收一段 5–20 秒视频。自制素材实测去除了字幕与角标，部分背景会被重绘。

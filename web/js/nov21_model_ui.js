@@ -9,6 +9,8 @@ const kindOf = (name) => {
     if (key === "T8Zhenzhen_PixVerse_V6_Max_LowPrice") return "pixverse";
     if (key === "T8Zhenzhen_Flux_31_Image_LowPrice") return "flux31";
     if (key === "T8Zhenzhen_Flux_31_Video_LowPrice") return "flux31video";
+    if (key === "T8Zhenzhen_Seedance_20_Discount_LowPrice") return "discount20";
+    if (key === "T8Zhenzhen_Seedance_25_Discount_LowPrice") return "discount25";
     if (key === "T8Zhenzhen_NB_3_LowPrice" || key === "T8Zhenzhen_Nano_Banana_3_Workshop" || key === "T8Zhenzhen_NB_3_Discount_LowPrice") return "nb3";
     if (key === "T8Zhenzhen_Miora_3D_LowPrice") return "miora";
     if (key === "T8Zhenzhen_HeyGen_Avatar_6_LowPrice") return "heygen";
@@ -79,6 +81,22 @@ function refresh(node, kind) {
         show("ratio", !i2v || connected("model") || connected("ratio"));
     } else if (kind === "flux31") {
         progressive("image", true, 10);
+    } else if (kind === "discount20" || kind === "discount25") {
+        const model = String(widget("model")?.value ?? "");
+        const external = connected("model");
+        const framed = !external && model.endsWith("-i2v");
+        const multi = external || model.endsWith("-multi");
+        const total = kind === "discount20" ? 12 : 50;
+        const families = ["image", "video", "audio"];
+        const familyCounts = families.map((family) => (node.inputs ?? [])
+            .filter((slot) => new RegExp("^" + family + "[0-9]+$").test(slot.name) && slot.link != null).length);
+        const remaining = Math.max(0, total - familyCounts.reduce((sum, n) => sum + n, 0));
+        const maxima = kind === "discount20" ? [9, 3, 3] : [30, 10, 10];
+        for (const [i, family] of families.entries()) {
+            const isFirstLast = family === "image" && framed;
+            progressive(family, multi || isFirstLast, isFirstLast ? 2 : Math.min(maxima[i], familyCounts[i] + remaining));
+        }
+        show("ratio", !framed || connected("ratio"));
     } else if (kind === "flux31video") {
         const mode = connected("generation_type") ? "auto" : widget("generation_type")?.value;
         const families = ["image", "video", "audio"];
@@ -152,7 +170,7 @@ function install(node, kind) {
     };
     for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type", "reference_task_type",
         ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
-        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan"].includes(kind) ? ["model"] : [])]) {
+        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;
