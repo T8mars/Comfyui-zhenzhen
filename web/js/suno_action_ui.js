@@ -113,7 +113,7 @@ function setVersionChoices(node, operation) {
     if (!versionWidget?.options) {
         return;
     }
-    const choices = V6_ONLY_OPERATIONS.has(operation) ? V6_VERSIONS : ALL_VERSIONS;
+    const choices = operation === "suno-generation" ? [...ALL_VERSIONS, "v6.1", "v6.1-wild"] : V6_ONLY_OPERATIONS.has(operation) ? V6_VERSIONS : ALL_VERSIONS;
     versionWidget.options.values = [...choices];
     if (!choices.includes(String(versionWidget.value ?? ""))) {
         versionWidget.value = choices[0];

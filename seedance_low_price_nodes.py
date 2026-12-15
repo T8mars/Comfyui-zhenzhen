@@ -11305,6 +11305,7 @@ class Comfly_whisper_1_lowprice:
 
 
 SUNO_V6_VERSIONS = ["v6", "v6-wild", "v6-mini"]
+SUNO_61_GENERATION_VERSIONS = ("v6.1", "v6.1-wild")
 SUNO_VERSIONS = SUNO_V6_VERSIONS + [
     "v3.5", "v4", "v4.5", "v4.5+", "v4.5-all", "v5", "v5.5",
 ]
@@ -11335,7 +11336,7 @@ SUNO_ACTION_SPECS: Dict[str, Dict[str, Any]] = {
             "style",
             "vocal_gender",
         ),
-        "allowed_versions": tuple(SUNO_VERSIONS),
+        "allowed_versions": (*SUNO_VERSIONS, *SUNO_61_GENERATION_VERSIONS),
         "result_family": "audio",
     },
     "suno-create-model": {
@@ -11756,6 +11757,10 @@ def submit_suno_action(
 
         data = _response_json(response)
         message = extract_error_message(data, response.text[:300])
+        if response.status_code >= 500 and payload.get("version") in SUNO_61_GENERATION_VERSIONS:
+            raise SeedanceLowPriceError(
+                f"Suno returned HTTP {response.status_code}; not replayed. Check the task list."
+            )
         if response.status_code == 429 or response.status_code >= 500:
             last_error = f"HTTP {response.status_code}: {message}"
             continue
@@ -12330,7 +12335,7 @@ class Comfly_suno_music_lowprice:
                     },
                 ),
                 "version": (
-                    SUNO_VERSIONS,
+                    [*SUNO_VERSIONS, *SUNO_61_GENERATION_VERSIONS],
                     {
                         "default": "v5.5",
                         "tooltip": "仅在当前操作支持版本参数时发送。",

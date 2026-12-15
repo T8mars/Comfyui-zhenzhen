@@ -7,6 +7,9 @@ const kindOf = (name) => {
     if (key === "T8Zhenzhen_Vivix_W12_LowPrice") return "vivix";
     if (key === "T8Zhenzhen_HappyWan_LowPrice") return "happywan";
     if (key === "T8Zhenzhen_PixVerse_V6_Max_LowPrice") return "pixverse";
+    if (key === "T8Zhenzhen_PixVerse_V7_LowPrice") return "pixverse7";
+    if (key === "T8Zhenzhen_Ideogram_46_LowPrice") return "ideogram46";
+    if (key === "T8Zhenzhen_Kling_45_Preview_LowPrice") return "kling45";
     if (key === "T8Zhenzhen_Flux_31_Image_LowPrice") return "flux31";
     if (key === "T8Zhenzhen_Flux_31_Video_LowPrice") return "flux31video";
     if (key === "T8Zhenzhen_Seedance_20_Discount_LowPrice") return "discount20";
@@ -79,6 +82,19 @@ function refresh(node, kind) {
         setZhenzhenInputVisible(node, input("image1"), i2v || connected("model"));
         show("image_url", i2v || connected("model") || connected("image_url"));
         show("ratio", !i2v || connected("model") || connected("ratio"));
+    } else if (kind === "pixverse7") {
+        const mode = connected("generation_type") ? "auto" : widget("generation_type")?.value;
+        progressive("image", mode !== "text", mode === "frame" ? 1 : 30);
+        for (const family of ["video", "audio"]) progressive(family, mode !== "text" && mode !== "frame", 5);
+        show("ratio", mode !== "frame" || connected("ratio"));
+    } else if (kind === "ideogram46") {
+        progressive("image", true, 6);
+    } else if (kind === "kling45") {
+        const external = connected("model");
+        const i2v = String(widget("model")?.value ?? "").endsWith("-i2v");
+        setZhenzhenInputVisible(node, input("first_frame"), i2v || external);
+        setZhenzhenInputVisible(node, input("last_frame"), i2v || external);
+        show("ratio", !i2v || external || connected("ratio"));
     } else if (kind === "flux31") {
         progressive("image", true, 10);
     } else if (kind === "discount20" || kind === "discount25") {
@@ -170,7 +186,7 @@ function install(node, kind) {
     };
     for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type", "reference_task_type",
         ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
-        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25"].includes(kind) ? ["model"] : [])]) {
+        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;

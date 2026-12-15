@@ -35,6 +35,7 @@ ALLOWED_MODULES = {
     "dec10_low_price_nodes",
     "dec10_ltx_flux_video_nodes",
     "dec11_discount_nodes",
+    "dec16_low_price_nodes",
     "nov19_low_price_nodes",
     "h3_comfy_low_price_nodes",
     "h3_variant_low_price_nodes",

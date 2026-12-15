@@ -149,6 +149,7 @@ from .dec06_low_price_nodes import KEYS as DEC06_KEYS, CLASSES as DEC06_CLASSES,
 from .dec10_low_price_nodes import KEYS as DEC10_KEYS, H3CharSwapFastToken, NanoBanana3LayerDecomposition, NanoBanana3LowPrice
 from .dec10_ltx_flux_video_nodes import KEYS as DEC10_VIDEO_KEYS, LTXSubtitleWatermarkRemove, Flux31Video
 from .dec11_discount_nodes import VIDEO_KEYS as DEC11_VIDEO_KEYS, LAYER_KEY as DEC11_LAYER_KEY, Seedance20Discount, Seedance25Discount, NanoBanana3LayerDecompositionDiscount
+from .dec16_low_price_nodes import KEYS as DEC16_KEYS, CLASSES as DEC16_CLASSES, TITLES as DEC16_TITLES
 from .llm_low_price_presets import PRESETS as LOW_PRICE_LLM_PRESETS
 from .nb21_flux_vidu_low_price_nodes import (
     T8ZhenzhenNB21LowPrice,
@@ -26093,6 +26094,7 @@ NODE_CLASS_MAPPINGS = {
     **dict(zip(DEC10_VIDEO_KEYS, (LTXSubtitleWatermarkRemove, Flux31Video))),
     **dict(zip(DEC11_VIDEO_KEYS, (Seedance20Discount, Seedance25Discount))),
     DEC11_LAYER_KEY: NanoBanana3LayerDecompositionDiscount,
+    **dict(zip(DEC16_KEYS, DEC16_CLASSES)),
     ANIMA_BASE_KEY: T8ZhenzhenAnimaBase,
     DOUBAO_TTS_KEY: T8ZhenzhenDoubaoSeedTTS20,
     SEED_TTS_30_KEY: T8ZhenzhenSeedTTS30,
@@ -26326,6 +26328,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **dict(zip(DEC10_VIDEO_KEYS, ("LTX 视频去字幕／水印（平价小屋）", "FLUX 3.1 Video（文生／首帧／多模态·平价小屋）"))),
     **dict(zip(DEC11_VIDEO_KEYS, ("Seedance 2.0 满血折扣版（平价小屋）", "Seedance 2.5 满血折扣版（平价小屋）"))),
     DEC11_LAYER_KEY: "Nano Banana 3 图层拆分低价版（平价小屋）",
+    **dict(zip(DEC16_KEYS, DEC16_TITLES)),
     ANIMA_BASE_KEY: "zhenzhen-Anima Base 文生图（平价小屋）",
     DOUBAO_TTS_KEY: "zhenzhen-豆包 Seed TTS 2.0 音色库（平价小屋）",
     SEED_TTS_30_KEY: "zhenzhen-Seed TTS 3.0 语音合成（平价小屋）",
