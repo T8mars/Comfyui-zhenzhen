@@ -11305,6 +11305,9 @@ class Comfly_whisper_1_lowprice:
 
 
 SUNO_V6_VERSIONS = ["v6", "v6-wild", "v6-mini"]
+SUNO_DOWNLOAD_FORMATS = ("mp3", "m4a", "wav")
+SUNO_DOWNLOAD_OPTIONS = ("mp3", "m4a", "wav", "mp3+m4a", "mp3+wav", "m4a+wav", "mp3+m4a+wav")
+
 SUNO_61_GENERATION_VERSIONS = ("v6.1", "v6.1-wild")
 SUNO_VERSIONS = SUNO_V6_VERSIONS + [
     "v3.5", "v4", "v4.5", "v4.5+", "v4.5-all", "v5", "v5.5",
@@ -11502,6 +11505,15 @@ SUNO_ACTION_SPECS: Dict[str, Dict[str, Any]] = {
         "reference_type": "task_audio",
         "required_fields": ("task_id",),
         "allowed_fields": ("task_id", "audio_index"),
+        "allowed_versions": (),
+        "result_family": "audio",
+    },
+    "suno-download": {
+        "action": "download",
+        "sync": False,
+        "reference_type": "task_audio",
+        "required_fields": ("task_id",),
+        "allowed_fields": ("task_id", "audio_index", "formats"),
         "allowed_versions": (),
         "result_family": "audio",
     },
@@ -11757,7 +11769,7 @@ def submit_suno_action(
 
         data = _response_json(response)
         message = extract_error_message(data, response.text[:300])
-        if response.status_code >= 500 and payload.get("version") in SUNO_61_GENERATION_VERSIONS:
+        if response.status_code >= 500 and (action_text == "download" or payload.get("version") in SUNO_61_GENERATION_VERSIONS):
             raise SeedanceLowPriceError(
                 f"Suno returned HTTP {response.status_code}; not replayed. Check the task list."
             )
@@ -12027,6 +12039,8 @@ def download_suno_file(
     filename_prefix: str,
     fallback_extension: str,
     max_retries: int = 3,
+    *,
+    force_extension: Optional[str] = None,
 ) -> str:
     output_dir = _suno_output_directory()
     last_error: Optional[Exception] = None
@@ -12047,9 +12061,8 @@ def download_suno_file(
             content_type = (getattr(response, "headers", {}) or {}).get(
                 "Content-Type", ""
             )
-            extension = _guess_suno_extension(
-                url, content_type, fallback_extension
-            )
+            extension = ("." + force_extension if force_extension in SUNO_DOWNLOAD_FORMATS
+                         else _guess_suno_extension(url, content_type, fallback_extension))
             path = os.path.join(
                 output_dir,
                 f"{filename_prefix}_{uuid.uuid4().hex[:12]}{extension}",
@@ -12153,8 +12166,11 @@ def _decode_suno_audio(path: str) -> Dict[str, Any]:
             pass
 
 
-def download_suno_audio(url: str) -> Tuple[Dict[str, Any], str]:
-    path = download_suno_file(url, "suno_audio", "mp3")
+def download_suno_audio(url: str, result_format: Optional[str] = None) -> Tuple[Dict[str, Any], str]:
+    if result_format is None:
+        path = download_suno_file(url, "suno_audio", "mp3")
+    else:
+        path = download_suno_file(url, "suno_audio", result_format, force_extension=result_format)
     try:
         return _decode_suno_audio(path), path
     except Exception:
@@ -12180,8 +12196,26 @@ def make_silent_audio(
     }
 
 
+def suno_download_artifacts(result, requested):
+    files = result.get("files") if isinstance(result, dict) else None
+    if not isinstance(files, list):
+        raise SeedanceLowPriceError("Suno download response has no files array")
+    urls = {}
+    for item in files:
+        if not isinstance(item, dict) or item.get("format") not in requested:
+            continue
+        url = item.get("url")
+        if isinstance(url, str) and urlsplit(url).scheme in ("https", "http") and urlsplit(url).hostname:
+            urls.setdefault(item["format"], url)
+    missing = [fmt for fmt in requested if fmt not in urls]
+    if missing:
+        raise SeedanceLowPriceError(f"Suno download omitted formats: {', '.join(missing)}")
+    return [{"kind": "audio", "format": fmt, "url": urls[fmt]} for fmt in requested]
+
+
 class Comfly_suno_music_lowprice:
     """All documented Suno music actions through the domestic low-price API."""
+    SEEDANCE_EXPLICIT_CACHE_ONLY_SEED = True
 
     CATEGORY = "zhenzhen/Seedance2 Low Price"
     FUNCTION = "execute"
@@ -12320,6 +12354,15 @@ class Comfly_suno_music_lowprice:
                 ),
             }
         )
+        try:
+            from .execution_seed import EXECUTION_SEED_SPEC
+        except ImportError:
+            from execution_seed import EXECUTION_SEED_SPEC
+        # Preserve the existing serialized seed/control widgets, adding the new widget last.
+        optional["seed"] = EXECUTION_SEED_SPEC
+        optional["formats"] = (list(SUNO_DOWNLOAD_OPTIONS), {
+            "default": "mp3", "tooltip": "选择下载格式。前两项接 AUDIO 输出，全部原始文件见 result_paths。"
+        })
         return {
             "required": {
                 "operation": (
@@ -12622,6 +12665,13 @@ class Comfly_suno_music_lowprice:
             if task_id:
                 payload["task_id"] = task_id
             payload["audio_index"] = int(values.get("audio_index") or 1)
+            if operation == "suno-download":
+                if not task_id or any(ch.isspace() or ch in "/?#" for ch in task_id):
+                    raise SeedanceLowPriceError("Suno download requires a source task ID, not a URL")
+                formats = values.get("formats", "mp3")
+                if formats not in SUNO_DOWNLOAD_OPTIONS:
+                    raise SeedanceLowPriceError("Choose one or more supported Suno download formats")
+                payload["formats"] = formats.split("+")
         elif spec["reference_type"] == "mashup":
             task_ids = [
                 self._text(values.get("task_id")),
@@ -12912,7 +12962,9 @@ class Comfly_suno_music_lowprice:
         result_task_id = submitted_task_id or extracted["task_id"]
         model_ids = extracted.get("model_ids") or []
         model_id = model_ids[0] if model_ids else ""
-        artifacts = extracted["artifacts"]
+        is_download = operation == "suno-download"
+        artifacts = (suno_download_artifacts(extracted["result"], payload["formats"])
+                     if is_download else extracted["artifacts"])
         result_paths: List[str] = []
         audio_objects: List[Dict[str, Any]] = []
         video: Any = None
@@ -12926,8 +12978,12 @@ class Comfly_suno_music_lowprice:
             path = ""
             try:
                 if kind == "audio":
-                    audio, path = download_suno_audio(url)
-                    audio_objects.append(audio)
+                    if is_download:
+                        audio, path = download_suno_audio(url, artifact["format"])
+                    else:
+                        audio, path = download_suno_audio(url)
+                    if not is_download or index <= 2:
+                        audio_objects.append(audio)
                 elif kind == "video" and video is None:
                     video, path = download_suno_video(url)
                 else:
@@ -12944,6 +13000,10 @@ class Comfly_suno_music_lowprice:
                     path = download_suno_file(url, prefix, extension)
                 successful_downloads += 1
             except Exception as exc:
+                if is_download:
+                    raise SeedanceLowPriceError(
+                        f"Suno {artifact['format']} download or audio decode failed ({type(exc).__name__})"
+                    ) from None
                 warnings.append(
                     {
                         "artifact_index": index,

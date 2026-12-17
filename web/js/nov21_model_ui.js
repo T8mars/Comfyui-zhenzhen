@@ -3,6 +3,9 @@ import { resizeZhenzhenNode, setZhenzhenInputVisible, setZhenzhenWidgetVisible }
 
 const kindOf = (name) => {
     const key = String(name ?? "").replace(/^ComflyConcurrent_(.*)_Submit$/, "$1");
+    if (key === "T8Zhenzhen_Muse_Image_2_LowPrice") return "muse-image2";
+    if (key === "T8Zhenzhen_Muse_Video_2_LowPrice") return "muse-video2";
+    if (key === "T8Zhenzhen_Volc_Subtitle_Erase_LowPrice") return "volc-erase";
     if (key === "T8Zhenzhen_Kling_V4_Long_Image_LowPrice") return "long";
     if (key === "T8Zhenzhen_Vivix_W12_LowPrice") return "vivix";
     if (key === "T8Zhenzhen_HappyWan_LowPrice") return "happywan";
@@ -42,7 +45,14 @@ function refresh(node, kind) {
             enabled && linked.length < limit && index(slot) <= Math.min(limit, last + 1));
         return linked.length > 0;
     };
-    if (kind === "long") {
+    if (kind === "muse-image2" || kind === "muse-video2") {
+        const frame = kind === "muse-video2" && !connected("generation_type") && widget("generation_type")?.value === "frame";
+        progressive("image", true, frame ? 1 : 10);
+    } else if (kind === "volc-erase") {
+        const advanced = connected("mode") || widget("mode")?.value === "high_precision";
+        show("erase_type", advanced);
+        show("encode_mode", advanced);
+    } else if (kind === "long") {
         const webpage = widget("skill")?.value === "webpage";
         progressive("image", !webpage || connected("skill"));
         for (const name of ["style_image", "subject_image"]) {
@@ -185,6 +195,7 @@ function install(node, kind) {
         frame = requestAnimationFrame(() => { frame = null; refresh(node, kind); });
     };
     for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type", "reference_task_type",
+        ...(kind === "volc-erase" ? ["mode"] : []),
         ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
         ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);

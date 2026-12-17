@@ -13,6 +13,9 @@ import seedance_low_price_nodes as nodes
 
 EXPECTED_OPERATIONS = [
     "suno-generation",
+    "suno-create-model",
+    "suno-upload-cover",
+    "suno-upload-extend",
     "suno-lyrics",
     "suno-upload",
     "suno-extend",
@@ -24,6 +27,7 @@ EXPECTED_OPERATIONS = [
     "suno-create-voice",
     "suno-stems",
     "suno-stems-all",
+    "suno-download",
     "suno-wav",
     "suno-generate-mp4",
     "suno-concat",
@@ -85,7 +89,7 @@ class SunoContractTests(unittest.TestCase):
 
     def test_operation_catalog_matches_documented_registry(self):
         self.assertEqual(nodes.SUNO_OPERATIONS, EXPECTED_OPERATIONS)
-        self.assertEqual(len(nodes.SUNO_ACTION_SPECS), 31)
+        self.assertEqual(len(nodes.SUNO_ACTION_SPECS), len(EXPECTED_OPERATIONS))
         for operation in EXPECTED_OPERATIONS:
             expected_action = "" if operation == "suno-generation" else operation[5:]
             self.assertEqual(
@@ -111,6 +115,9 @@ class SunoContractTests(unittest.TestCase):
     def test_all_payloads_use_suno_model_and_only_allowlisted_fields(self):
         url_actions = {
             "suno-upload": ["https://media.example/source.wav"],
+            "suno-create-model": [f"https://media.example/sample{i}.wav" for i in range(6)],
+            "suno-upload-cover": ["https://media.example/source.wav"],
+            "suno-upload-extend": ["https://media.example/source.wav"],
             "suno-create-voice": ["https://media.example/source.wav"],
             "suno-inspo": [
                 "https://media.example/a.wav",
@@ -119,11 +126,10 @@ class SunoContractTests(unittest.TestCase):
         }
         for operation in EXPECTED_OPERATIONS:
             with self.subTest(operation=operation):
-                payload = self.node._build_payload(
-                    operation,
-                    url_actions.get(operation, []),
-                    **base_values(),
-                )
+                values = base_values()
+                if operation in ("suno-upload-cover", "suno-upload-extend"):
+                    values.update(version="v6", custom=True)
+                payload = self.node._build_payload(operation, url_actions.get(operation, []), **values)
                 allowed = set(
                     nodes.SUNO_ACTION_SPECS[operation]["allowed_fields"]
                 )
@@ -131,6 +137,20 @@ class SunoContractTests(unittest.TestCase):
                 self.assertLessEqual(set(payload) - {"model"}, allowed)
                 for field in nodes.SUNO_ACTION_SPECS[operation]["required_fields"]:
                     self.assertIn(field, payload)
+
+    def test_download_uses_source_track_and_returns_files_in_requested_order(self):
+        values = dict(base_values(), audio_index=2, formats="mp3+m4a+wav")
+        payload = self.node._build_payload("suno-download", [], **values)
+        self.assertEqual(payload, {"model": "suno", "task_id": "source-task-a",
+                                   "audio_index": 2, "formats": ["mp3", "m4a", "wav"]})
+        result = {"wavUrl": "https://media.example/ignored.wav", "files": [
+            {"format": fmt, "url": "https://media.example/" + fmt} for fmt in ("wav", "mp3", "m4a")
+        ]}
+        files = nodes.suno_download_artifacts(result, payload["formats"])
+        self.assertEqual([f["format"] for f in files], payload["formats"])
+        self.assertEqual(files[2]["url"], "https://media.example/wav")
+        with self.assertRaisesRegex(nodes.SeedanceLowPriceError, "omitted formats"):
+            nodes.suno_download_artifacts({"files": result["files"][:1]}, payload["formats"])
 
     def test_version_constraints_are_action_specific(self):
         values = base_values()
@@ -376,14 +396,14 @@ class SunoContractTests(unittest.TestCase):
 class SunoWorkflowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.paths = sorted(
-            (PLUGIN_ROOT / "workflow").glob(
-                "suno-*（贞贞的平价AI小屋）.json"
-            )
-        )
+        workflows = PLUGIN_ROOT / "workflow"
+        cls.paths = sorted([
+            *workflows.glob("suno-*（贞贞的平价AI小屋）.json"),
+            *workflows.glob("suno-download-*-lowprice.json"),
+        ])
 
-    def test_all_operations_have_one_workflow(self):
-        self.assertEqual(len(self.paths), 31)
+    def test_all_operations_have_a_workflow(self):
+        self.assertGreaterEqual(len(self.paths), len(EXPECTED_OPERATIONS))
         selected = []
         for path in self.paths:
             workflow = json.loads(path.read_text(encoding="utf-8"))
@@ -413,10 +433,13 @@ class SunoWorkflowTests(unittest.TestCase):
             )
 
     def test_task_actions_are_wired_to_source_nodes(self):
-        direct = DIRECT_ACTIONS = {
+        direct = {
             "suno-generation",
             "suno-lyrics",
             "suno-upload",
+            "suno-create-model",
+            "suno-upload-cover",
+            "suno-upload-extend",
             "suno-inspo",
             "suno-upsample-tags",
             "suno-sounds",
@@ -443,6 +466,11 @@ class SunoWorkflowTests(unittest.TestCase):
                 for input_slot in targets[0]["inputs"]
                 if input_slot["name"] == "task_id"
             ]
+            if path.name == "suno-download-existing-task-lowprice.json":
+                # This example intentionally takes a pasted ID and cannot buy a new generation.
+                self.assertEqual(task_inputs, [])
+                self.assertEqual(len(workflow["nodes"]), 4)
+                continue
             self.assertEqual(len(task_inputs), 1)
             self.assertIsNotNone(task_inputs[0]["link"])
 

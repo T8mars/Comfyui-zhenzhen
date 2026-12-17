@@ -41,6 +41,13 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261218（v2.6.19）
+
+- 新增平价小屋 **Muse Image 2**（文生图、参考图编辑）和 **Muse Video 2**（文生、首帧、参考图）。图像实测返回 1K WebP；视频三种模式均实测返回 4 秒 720p 带音轨 MP4。两个节点均在 ComfyUI 中验证了 10 个参考图接口的逐个连接与保存重载。
+- 新增 **火山字幕擦除**（`volc-subtitle-erase`），提供标准、高精度两种模式。两种模式均实测输出带音轨视频；在本次自制样片上，标准模式效果更干净，高精度模式有残影。
+- 平价小屋 **Suno** 保留 `v6.1-wild`，新增 `suno-download`。使用已有 Wild 任务实测下载并解码 MP3、M4A、WAV，未重新生成。
+- 新增 9 份空密钥的[示例工作流](workflow)，736 份旧工作流保持不变。Release 中的工作流包还包含原有 Wild 示例和两份测试素材。更新后请重启 ComfyUI 并刷新页面。
+
 ### 20261216（v2.6.18）
 
 - 现有 **Suno** 节点的生成操作新增 `v6.1` 和 `v6.1-wild`，保留旧版本和默认值。两种请求均实测返回并解码 2 条音轨。

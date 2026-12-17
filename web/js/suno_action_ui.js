@@ -72,6 +72,7 @@ const ACTION_FIELDS = {
     "suno-create-voice": ["audio1", "audio_url1"],
     "suno-stems": ["task_id", "audio_index"],
     "suno-stems-all": ["task_id", "audio_index"],
+    "suno-download": ["task_id", "audio_index", "formats"],
     "suno-wav": ["task_id", "audio_index"],
     "suno-generate-mp4": ["task_id", "audio_index"],
     "suno-concat": ["task_id", "audio_index"],
