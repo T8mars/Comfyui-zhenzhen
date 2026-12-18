@@ -41,6 +41,14 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261219（v2.6.20）
+
+- 新增平价小屋 **Seedance 2.6**：一个节点包含 Flash、Standard、Global Standard 的文生、首尾帧和多模态共 9 个型号。全部以 720p、请求 4 秒实测返回带音轨视频。另增 **MAGI 2 按次版**，参考图模式实测返回 1080p、4 秒带音轨视频。
+- 新增 **StepAudio 3 TTS** 和 **ASR Max** 语音转写节点。实测合成 24 kHz 单声道音频再转写，结果与原句一致。
+- 新增独立 **Gemini Decision Latest**（`zhenzhen/gm-decision-latest`）节点，通过 `/v1/decisions` 返回结构化选择及概率，不使用聊天接口。
+- 新增 16 份空密钥的[示例工作流](workflow)，全部通过 ComfyUI 导入校验，745 份旧工作流不变。Release 的工作流包包含 3 个示例素材。
+- 已知限制：测试期间本地 PNG/JPEG 上传接口返回 HTTP 502；参考图模式在改用公开 HTTPS 直链后全部通过。若出现同类错误，可使用节点的 `image_urls` 输入。
+
 ### 20261218（v2.6.19）
 
 - 新增平价小屋 **Muse Image 2**（文生图、参考图编辑）和 **Muse Video 2**（文生、首帧、参考图）。图像实测返回 1K WebP；视频三种模式均实测返回 4 秒 720p 带音轨 MP4。两个节点均在 ComfyUI 中验证了 10 个参考图接口的逐个连接与保存重载。

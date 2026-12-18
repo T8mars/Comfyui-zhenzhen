@@ -3,6 +3,8 @@ import { resizeZhenzhenNode, setZhenzhenInputVisible, setZhenzhenWidgetVisible }
 
 const kindOf = (name) => {
     const key = String(name ?? "").replace(/^ComflyConcurrent_(.*)_Submit$/, "$1");
+    if (key === "T8Zhenzhen_Seedance_26_LowPrice") return "seedance26";
+    if (key === "T8Zhenzhen_Magi_2_Per_Task_LowPrice") return "magi-per-task";
     if (key === "T8Zhenzhen_Muse_Image_2_LowPrice") return "muse-image2";
     if (key === "T8Zhenzhen_Muse_Video_2_LowPrice") return "muse-video2";
     if (key === "T8Zhenzhen_Volc_Subtitle_Erase_LowPrice") return "volc-erase";
@@ -45,7 +47,41 @@ function refresh(node, kind) {
             enabled && linked.length < limit && index(slot) <= Math.min(limit, last + 1));
         return linked.length > 0;
     };
-    if (kind === "muse-image2" || kind === "muse-video2") {
+    if (kind === "seedance26") {
+        const model = widget("model")?.value ?? "";
+        const linked = connected("model");
+        const flash = !linked && model.includes("-flash-");
+        const global = linked || model.includes("-global-");
+        const frame = !linked && model.endsWith("-i2v");
+        const multi = linked || model.endsWith("-multi");
+        progressive("image", frame || multi, frame ? 2 : flash ? 10 : 30);
+        progressive("video", multi, flash ? 5 : 10);
+        progressive("audio", multi, flash ? 5 : 10);
+        const reference = widget("reference_task")?.value;
+        const linkedRef = connected("reference_task");
+        show("reference_task", multi);
+        show("image_urls", frame || multi);
+        show("video_urls", multi);
+        show("audio_urls", multi);
+        show("ratio", !frame && (!multi || linkedRef || !["extend", "edit"].includes(reference)));
+        show("seconds", !multi || linkedRef || reference !== "edit");
+        show("api_seed", global);
+        show("return_last_frame", global);
+        const choices = (name, values, fallback) => {
+            const w = widget(name);
+            if (!w?.options || connected(name)) return;
+            w.options.values = values;
+            if (!values.includes(w.value)) w.value = fallback;
+        };
+        choices("resolution", flash ? ["720p", "1080p"] : ["720p", "1080p", "4k", "native1080p", "native4k"], "720p");
+        const explicit = Array.from({length:27}, (_,i) => i+4);
+        choices("seconds", flash || (multi && reference === "extend" && !linkedRef) ? explicit : [-1, ...explicit], 5);
+        choices("reference_task", global ? ["auto", "reference", "extend", "edit"] : ["auto", "reference", "extend"], "auto");
+    } else if (kind === "magi-per-task") {
+        progressive("image", true, 10);
+        progressive("video", true, 5);
+        progressive("audio", true, 3);
+    } else if (kind === "muse-image2" || kind === "muse-video2") {
         const frame = kind === "muse-video2" && !connected("generation_type") && widget("generation_type")?.value === "frame";
         progressive("image", true, frame ? 1 : 10);
     } else if (kind === "volc-erase") {
@@ -196,6 +232,7 @@ function install(node, kind) {
     };
     for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type", "reference_task_type",
         ...(kind === "volc-erase" ? ["mode"] : []),
+        ...(kind === "seedance26" ? ["model", "reference_task"] : []),
         ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
         ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
