@@ -6,7 +6,16 @@ const INSTALLED = Symbol("zhenzhenLLMPresets");
 
 function refresh(node) {
     const widget = (name) => node.widgets?.find((item) => item.name === name);
-    const preset = widget("model_preset")?.value !== "custom";
+    const presetModel = widget("model_preset")?.value;
+    const preset = presetModel !== "custom";
+    const maxTokens = widget("max_tokens");
+    if (maxTokens?.options) {
+        const linked = node.inputs?.some(input => input.name === "model_preset" && input.link != null);
+        maxTokens.options.max = linked || presetModel === "zhenzhen/gm-helium" ? 65536 : 32768;
+        if (maxTokens.value > maxTokens.options.max && !node.inputs?.some(input => input.name === "max_tokens" && input.link != null)) {
+            maxTokens.value = maxTokens.options.max;
+        }
+    }
     for (const name of ["model", "api_baseurl", "temperature"]) setZhenzhenWidgetVisible(widget(name), !preset);
     for (const name of ["stream", "max_tokens"]) setZhenzhenWidgetVisible(widget(name), preset);
     const config = node.inputs?.find((input) => input.name === "api_config");

@@ -38,6 +38,7 @@ ALLOWED_MODULES = {
     "dec16_low_price_nodes",
     "dec18_low_price_nodes",
     "dec19_low_price_nodes",
+    "dec20_low_price_nodes",
     "nov19_low_price_nodes",
     "h3_comfy_low_price_nodes",
     "h3_variant_low_price_nodes",

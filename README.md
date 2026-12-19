@@ -41,6 +41,14 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261220（v2.6.21）
+
+- 新增平价小屋 **MOSS Portrait** 人像文生图和 **Wonder 3.5** 单图放大节点。两个节点均保存原始 PNG；Wonder 可选 2K 或 4K，接受本地 RGB 图像或公开 HTTPS 图片链接。
+- 新增独立的 **Seedance 2.6 特价版**（`seedance-2.6-lowprice`），支持 720p / 1080p、4–30 秒。可使用最多 30 张参考图、10 段视频和 10 段音频；图片用于参考，不作为首尾帧。原版 Seedance 2.6 节点保留。
+- 以上 3 个新节点均支持并发提交。原有 LLM 节点的 `model_preset` 新增 `zhenzhen/gm-helium`，该预设的 `max_tokens` 上限为 65,536，其余平价小屋预设维持 32,768。
+- 新增 8 份[示例工作流](workflow)，均已清空 API Key 并通过 ComfyUI 导入检查。原有 761 份工作流不变。[下载工作流和 4 个示例素材](https://github.com/T8mars/Comfyui-zhenzhen/releases/download/v2.6.21/Dec20-Models-Workflows.zip)。
+- 实测情况：MOSS 人像、Wonder 2K、GM Helium 文本和看图均已返回结果。Wonder 4K 仅做了参数校验。截至 12 月 20 日 05:33（北京时间），Seedance 特价版文生和参考图任务均已受理，进度均为 50%，尚未验证成片。
+
 ### 20261219（v2.6.20）
 
 - 新增平价小屋 **Seedance 2.6**：一个节点包含 Flash、Standard、Global Standard 的文生、首尾帧和多模态共 9 个型号。全部以 720p、请求 4 秒实测返回带音轨视频。另增 **MAGI 2 按次版**，参考图模式实测返回 1080p、4 秒带音轨视频。

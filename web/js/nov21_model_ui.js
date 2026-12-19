@@ -3,6 +3,7 @@ import { resizeZhenzhenNode, setZhenzhenInputVisible, setZhenzhenWidgetVisible }
 
 const kindOf = (name) => {
     const key = String(name ?? "").replace(/^ComflyConcurrent_(.*)_Submit$/, "$1");
+    if (key === "T8Zhenzhen_Seedance_26_Discount_LowPrice") return "seedance26-discount";
     if (key === "T8Zhenzhen_Seedance_26_LowPrice") return "seedance26";
     if (key === "T8Zhenzhen_Magi_2_Per_Task_LowPrice") return "magi-per-task";
     if (key === "T8Zhenzhen_Muse_Image_2_LowPrice") return "muse-image2";
@@ -47,7 +48,11 @@ function refresh(node, kind) {
             enabled && linked.length < limit && index(slot) <= Math.min(limit, last + 1));
         return linked.length > 0;
     };
-    if (kind === "seedance26") {
+    if (kind === "seedance26-discount") {
+        progressive("image", true, 30);
+        progressive("video", true, 10);
+        progressive("audio", true, 10);
+    } else if (kind === "seedance26") {
         const model = widget("model")?.value ?? "";
         const linked = connected("model");
         const flash = !linked && model.includes("-flash-");
