@@ -146,6 +146,7 @@ class T8ZhenzhenGemini25TTS(_LowPriceNode):
 
 
 class _LegacyVideoNode(_LowPriceNode):
+    validate_upload_url = None
     RETURN_TYPES = (api.VIDEO_TYPE, "STRING", "STRING", "STRING")
     RETURN_NAMES = ("video", "video_url", "task_id", "response")
 
@@ -153,6 +154,8 @@ class _LegacyVideoNode(_LowPriceNode):
         body, materials = prepared
         for index, (field, filename, mime, data) in enumerate(materials, 1):
             url = api.upload_media(data, filename, mime, config)
+            if self.validate_upload_url and not self.validate_upload_url(url):
+                raise Error("Reference upload must return a public HTTPS URL")
             destination = body if field == "images" else body["metadata"]
             destination.setdefault(field, []).append(url)
             progress(15 * index / len(materials))

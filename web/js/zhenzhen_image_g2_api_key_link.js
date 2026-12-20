@@ -28,6 +28,7 @@ const LOW_PRICE_NODE_NAMES = new Set([
     "T8Zhenzhen_ComfyUI_Moss_Portrait_LowPrice",
     "T8Zhenzhen_ComfyUI_Wonder_35_LowPrice",
     "T8Zhenzhen_Seedance_26_Discount_LowPrice",
+    "T8Zhenzhen_Lyria_4_LowPrice",
     "T8Zhenzhen_Magi_2_Per_Task_LowPrice",
     "T8Zhenzhen_StepAudio_3_ASR_Max_LowPrice",
     "T8Zhenzhen_StepAudio_3_TTS_LowPrice",

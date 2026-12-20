@@ -41,6 +41,13 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261221（v2.6.22）
+
+- 在原 **Seedance 2.6 特价版** 节点的 `model` 下拉框中新增 `seedance-2.6-flash-lowprice`，普通和并发节点都可选。Flash 最多参考 10 张图片、5 段视频和 5 段音频，支持 4–30 秒、720p / 1080p。旧工作流仍默认使用原模型，参考上限保持 30 图、10 视频、10 音频。
+- 新增 **Lyria 4 音乐生成**（`zhenzhen/lyria-4`）。可直接输入文字，也可连接一段本地器乐音频或填写公开 HTTPS 音频链接。支持预览，原始 MP3 自动保存，路径由 `local_path` 输出。
+- 实测：Flash 文生视频返回 4 秒、1280×720 的带音轨视频；Lyria 4 本地器乐参考返回约 45 秒的 48 kHz 立体声 MP3。上一版待确认的原特价版文生和参考图任务也已完成，均已下载并解码。
+- 新增 6 份[示例工作流](workflow)，包括 Flash 文生、参考图、混合参考、并发，以及 Lyria 4 文字和器乐参考。6 份新工作流和 3 份原版工作流均已通过 ComfyUI 画布检查，769 份旧工作流未改动。[下载工作流和 3 个示例素材](https://github.com/T8mars/Comfyui-zhenzhen/releases/download/v2.6.22/Dec21-Models-Workflows.zip)。
+
 ### 20261220（v2.6.21）
 
 - 新增平价小屋 **MOSS Portrait** 人像文生图和 **Wonder 3.5** 单图放大节点。两个节点均保存原始 PNG；Wonder 可选 2K 或 4K，接受本地 RGB 图像或公开 HTTPS 图片链接。

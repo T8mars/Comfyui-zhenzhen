@@ -10,6 +10,8 @@ from .seedream55_contracts import download_original
 MOSS = "comfyui-moss-portrait"
 WONDER = "comfyui-wonder-3.5"
 SEEDANCE = "seedance-2.6-lowprice"
+FLASH = "seedance-2.6-flash-lowprice"
+REFERENCE_LIMITS = {SEEDANCE: (30, 10, 10), FLASH: (10, 5, 5)}
 MOSS_RATIOS = ["3:4", "1:1", "2:3", "3:2", "4:3", "9:16", "16:9", "21:9"]
 UPSCALE = ["2k", "4k"]
 VIDEO_RES = ["720p", "1080p"]
@@ -98,25 +100,32 @@ class Wonder35(_OriginalPNG):
 
 
 class Seedance26Discount(_LegacyVideoNode):
-    DESCRIPTION = "Seedance 2.6 LowPrice: references, not first/last frames. Up to 30 images, 10 videos and 10 audio clips. Each A/V clip is at least 2s; video and audio totals are capped separately at 30s."
+    DESCRIPTION = ("Seedance 2.6 特价版：文生或多模态参考，不支持首尾帧。图片/视频/音频上限："
+                   "原版 30/10/10，Flash 10/5/5。原版单段音视频 2–30 秒，视频和音频分别合计不超过 30 秒。")
+    validate_upload_url = staticmethod(volc_public_url)
 
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {
             "prompt": PROMPT, "seconds": ("INT", {"default": 5, "min": 4, "max": 30}),
             "resolution": combo(VIDEO_RES), "ratio": combo(RATIOS[:-1])},
-            "optional": {**inputs((30, 10, 10)), **OPTIONS, **URL_INPUTS}}
+            "optional": {**inputs(REFERENCE_LIMITS[SEEDANCE]), **OPTIONS, **URL_INPUTS,
+                         # Append only: v2.6.21 stored prompt ... audio_urls positionally.
+                         "model": combo(list(REFERENCE_LIMITS), SEEDANCE)}}
 
     @staticmethod
     def plan(v, strict):
-        body = {"model": SEEDANCE, "prompt": text(v, "prompt", maximum=15000, required=strict).strip(),
+        model = choice(v, "model", list(REFERENCE_LIMITS))
+        body = {"model": model, "prompt": text(v, "prompt", maximum=15000, required=strict).strip(),
                 "seconds": str(duration(v)), "metadata": {"resolution": choice(v, "resolution", VIDEO_RES),
                                                           "ratio": choice(v, "ratio", RATIOS[:-1])}}
-        local, urls = references(v, (30, 10, 10))
+        local, urls = references(v, REFERENCE_LIMITS[model])
         return apply_urls(body, urls), local
 
     def prepare(self, values):
         body, local = self.plan(values, True)
+        if body["model"] == FLASH:
+            return body, reference_media(local)
         return body, reference_media(local, video_limit=30, audio_limit=30, check_clips=True)
 
 

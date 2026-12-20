@@ -49,9 +49,10 @@ function refresh(node, kind) {
         return linked.length > 0;
     };
     if (kind === "seedance26-discount") {
-        progressive("image", true, 30);
-        progressive("video", true, 10);
-        progressive("audio", true, 10);
+        const flash = !connected("model") && widget("model")?.value === "seedance-2.6-flash-lowprice";
+        progressive("image", true, flash ? 10 : 30);
+        progressive("video", true, flash ? 5 : 10);
+        progressive("audio", true, flash ? 5 : 10);
     } else if (kind === "seedance26") {
         const model = widget("model")?.value ?? "";
         const linked = connected("model");
@@ -239,7 +240,7 @@ function install(node, kind) {
         ...(kind === "volc-erase" ? ["mode"] : []),
         ...(kind === "seedance26" ? ["model", "reference_task"] : []),
         ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
-        ...(["gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
+        ...(["seedance26-discount", "gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;

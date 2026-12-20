@@ -152,6 +152,7 @@ from .dec11_discount_nodes import VIDEO_KEYS as DEC11_VIDEO_KEYS, LAYER_KEY as D
 from .dec16_low_price_nodes import KEYS as DEC16_KEYS, CLASSES as DEC16_CLASSES, TITLES as DEC16_TITLES
 from .dec18_low_price_nodes import KEYS as DEC18_KEYS, CLASSES as DEC18_CLASSES, TITLES as DEC18_TITLES
 from .dec19_low_price_nodes import KEYS as DEC19_KEYS, CLASSES as DEC19_CLASSES, TITLES as DEC19_TITLES
+from .lyria4_low_price_nodes import Lyria4
 from .dec20_low_price_nodes import KEYS as DEC20_KEYS, CLASSES as DEC20_CLASSES, TITLES as DEC20_TITLES
 from .llm_low_price_presets import PRESETS as LOW_PRICE_LLM_PRESETS
 from .nb21_flux_vidu_low_price_nodes import (
@@ -26101,6 +26102,7 @@ NODE_CLASS_MAPPINGS = {
     **dict(zip(DEC18_KEYS, DEC18_CLASSES)),
     **dict(zip(DEC19_KEYS, DEC19_CLASSES)),
     **dict(zip(DEC20_KEYS, DEC20_CLASSES)),
+    "T8Zhenzhen_Lyria_4_LowPrice": Lyria4,
     ANIMA_BASE_KEY: T8ZhenzhenAnimaBase,
     DOUBAO_TTS_KEY: T8ZhenzhenDoubaoSeedTTS20,
     SEED_TTS_30_KEY: T8ZhenzhenSeedTTS30,
@@ -26338,6 +26340,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     **dict(zip(DEC18_KEYS, DEC18_TITLES)),
     **dict(zip(DEC19_KEYS, DEC19_TITLES)),
     **dict(zip(DEC20_KEYS, DEC20_TITLES)),
+    "T8Zhenzhen_Lyria_4_LowPrice": "zhenzhen-Lyria 4 音乐生成（平价小屋）",
     ANIMA_BASE_KEY: "zhenzhen-Anima Base 文生图（平价小屋）",
     DOUBAO_TTS_KEY: "zhenzhen-豆包 Seed TTS 2.0 音色库（平价小屋）",
     SEED_TTS_30_KEY: "zhenzhen-Seed TTS 3.0 语音合成（平价小屋）",
