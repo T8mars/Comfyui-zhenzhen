@@ -3,6 +3,9 @@ import { resizeZhenzhenNode, setZhenzhenInputVisible, setZhenzhenWidgetVisible }
 
 const kindOf = (name) => {
     const key = String(name ?? "").replace(/^ComflyConcurrent_(.*)_Submit$/, "$1");
+    if (key === "T8Zhenzhen_H3_Tudou_Drama_LowPrice") return "h3";
+    if (key === "T8Zhenzhen_SubQ_Snap_13_LowPrice") return "subq";
+    if (key === "T8Zhenzhen_Inworld_TTS2_LowPrice") return "inworld";
     if (key === "T8Zhenzhen_Seedance_26_Discount_LowPrice") return "seedance26-discount";
     if (key === "T8Zhenzhen_Seedance_26_LowPrice") return "seedance26";
     if (key === "T8Zhenzhen_Magi_2_Per_Task_LowPrice") return "magi-per-task";
@@ -48,7 +51,11 @@ function refresh(node, kind) {
             enabled && linked.length < limit && index(slot) <= Math.min(limit, last + 1));
         return linked.length > 0;
     };
-    if (kind === "seedance26-discount") {
+    if (kind === "subq") {
+        progressive("image", true, 16);
+    } else if (kind === "inworld") {
+        show("instructions", connected("model") || connected("instructions") || widget("model")?.value !== "inworld-tts-2-flash");
+    } else if (kind === "seedance26-discount") {
         const flash = !connected("model") && widget("model")?.value === "seedance-2.6-flash-lowprice";
         progressive("image", true, flash ? 10 : 30);
         progressive("video", true, flash ? 5 : 10);
@@ -240,7 +247,7 @@ function install(node, kind) {
         ...(kind === "volc-erase" ? ["mode"] : []),
         ...(kind === "seedance26" ? ["model", "reference_task"] : []),
         ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
-        ...(["seedance26-discount", "gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
+        ...(["inworld", "seedance26-discount", "gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
         const widget = node.widgets?.find((item) => item.name === name);
         if (!widget) continue;
         const previous = widget.callback;

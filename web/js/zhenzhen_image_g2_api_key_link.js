@@ -1,6 +1,15 @@
 import { app } from "../../../scripts/app.js";
 
 const LOW_PRICE_NODE_NAMES = new Set([
+    "T8Zhenzhen_H3_Tudou_Drama_LowPrice",
+    "T8Zhenzhen_MOSS_Krea2_LowPrice",
+    "T8Zhenzhen_Text_Embeddings_LowPrice",
+    "T8Zhenzhen_Aliyun_Video_Superres_LowPrice",
+    "T8Zhenzhen_Inworld_STT_LowPrice",
+    "T8Zhenzhen_Inworld_TTS2_LowPrice",
+    "T8Zhenzhen_SubQ_Snap_13_LowPrice",
+    "T8Zhenzhen_Voxtral_Transcribe_31_LowPrice",
+    "T8Zhenzhen_Voxtral_TTS_31_LowPrice",
     "T8Zhenzhen_RMBG3_LowPrice",
     "T8Zhenzhen_BEN3_LowPrice",
     "T8Zhenzhen_FlashVSR_Plus_2K_LowPrice",

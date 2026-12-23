@@ -41,6 +41,16 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261224（v2.6.23）
+
+本次为贞贞的平价 AI 小屋新增 **9 个节点，支持 20 个模型**。原有 LLM 节点和 775 份工作流未改动。
+
+- **图像与视频**：MiniMax H3 Turbo 土豆文武短剧支持 3–15 秒视频，最多 9 张参考图和 3 段参考音频；MOSS Krea 2 支持 1K、2K、4K 文生图；阿里云超分将视频宽高各放大 2 倍。这三个节点都有并发版。
+- **文本向量**：搜索 `Embeddings`，在独立节点中选择 10 个向量模型之一。支持单段文本、逐行输入和 JSON 数组。批量输入时，以第一项为查询，输出有序向量、余弦相似度排名和最佳匹配。
+- **图文决策**：SubQ Snap 1.3 支持单选、是非判断和分级评分，最多可接入 16 张图片。
+- **语音**：Inworld STT 1.5 支持逐词时间戳，Voxtral Mini / Small Transcribe 3.1 支持分段时间戳。Inworld TTS 2 / Flash 提供 499 个音色，Voxtral Mini TTS 3.1 提供 66 个音色。
+- 20 个模型的 21 次 API 实测均成功，SubQ 分别测试了纯文字和图文输入。新增的 27 份[示例工作流](workflow)均通过 ComfyUI 导入、连线、提交前校验和重载检查。[下载工作流和 5 个示例素材](https://github.com/T8mars/Comfyui-zhenzhen/releases/download/v2.6.23/Dec24-Models-Workflows.zip)。
+
 ### 20261221（v2.6.22）
 
 - 在原 **Seedance 2.6 特价版** 节点的 `model` 下拉框中新增 `seedance-2.6-flash-lowprice`，普通和并发节点都可选。Flash 最多参考 10 张图片、5 段视频和 5 段音频，支持 4–30 秒、720p / 1080p。旧工作流仍默认使用原模型，参考上限保持 30 图、10 视频、10 音频。
