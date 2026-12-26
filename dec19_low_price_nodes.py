@@ -17,14 +17,15 @@ KEYS = (
     "T8Zhenzhen_StepAudio_3_ASR_Max_LowPrice", "T8Zhenzhen_StepAudio_3_TTS_LowPrice",
     "T8Zhenzhen_Gemini_Decision_LowPrice",
 )
-SEEDANCE_MODELS = [f"seedance-2.6-{tier}-{mode}" for tier in ("flash", "standard", "global-standard")
+SEEDANCE_MODELS = [f"seedance-2.6-{tier}-{mode}" for tier in ("flash", "standard", "global-standard", "global-flash")
                    for mode in ("t2v", "i2v", "multi")]
 MAGI = "magi-2-per-task"
 ASR = "stepfun/stepaudio-3-asr-max"
 TTS = "stepfun/stepaudio-3-tts"
 DECISION = "zhenzhen/gm-decision-latest"
-FLASH_RES = ("720p", "1080p")
-STANDARD_RES = (*FLASH_RES, "4k", "native1080p", "native4k")
+FLASH_RES = ("720p", "1080p", "480p")
+GLOBAL_FLASH_RES = ("720p", "480p", "native1080p")
+STANDARD_RES = ("720p", "1080p", "4k", "native1080p", "native4k")
 RATIOS = ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"]
 MULTI_MODES = ["auto", "reference", "extend", "edit"]
 VOICES = ["lively-girl", "livelybreezy-female", "elegantgentle-female", "magnetic-voiced-male",
@@ -126,7 +127,7 @@ def tail_url(record):
 
 
 class Seedance26(_LegacyVideoNode):
-    DESCRIPTION = "Nine Seedance 2.6 video models. Flash: 720p/1080p, 10/5/5 references; Standard/Global: up to 30/10/10."
+    DESCRIPTION = "Seedance 2.6：Global Flash 支持自动时长、480p / 720p / native1080p。Flash 系列限 10 图、5 视频、5 音频，标准版 30/10/10。"
     RETURN_TYPES = (*_LegacyVideoNode.RETURN_TYPES, "STRING")
     RETURN_NAMES = (*_LegacyVideoNode.RETURN_NAMES, "last_frame_url")
 
@@ -135,7 +136,7 @@ class Seedance26(_LegacyVideoNode):
         return {"required": {
             "model": combo(SEEDANCE_MODELS), "prompt": PROMPT,
             "seconds": ([-1, *range(4, 31)], {"default": 5, "tooltip": "-1: domestic Standard uses 5 seconds; Global uses automatic duration."}),
-            "resolution": combo(list(STANDARD_RES)), "ratio": combo(RATIOS),
+            "resolution": combo([*STANDARD_RES, "480p"]), "ratio": combo(RATIOS),
             "reference_task": combo(MULTI_MODES),
         }, "optional": {
             **inputs((30, 10, 10)), **OPTIONS,
@@ -153,9 +154,10 @@ class Seedance26(_LegacyVideoNode):
         prompt = text(v, "prompt", maximum=20480, required=strict and not model.endswith("-i2v")).strip()
         if prompt:
             body["prompt"] = prompt
-        seconds = duration(v, allow_default=not flash)
+        seconds = duration(v, allow_default=global_ or not flash)
         resolution = v.get("resolution", "720p")
-        if resolution not in (FLASH_RES if flash else STANDARD_RES):
+        valid_res = GLOBAL_FLASH_RES if flash and global_ else FLASH_RES if flash else STANDARD_RES
+        if resolution not in valid_res:
             raise Error("Resolution is not available on the selected Seedance 2.6 tier")
         ratio = choice(v, "ratio", RATIOS)
         meta = {"resolution": resolution, "ratio": ratio}
@@ -173,7 +175,7 @@ class Seedance26(_LegacyVideoNode):
         else:
             mode = choice(v, "reference_task", MULTI_MODES)
             if mode == "edit" and not global_:
-                raise Error("Edit is available only on Global Standard Multi")
+                raise Error("Edit is available only on Global Multi")
             if mode in ("edit", "extend"):
                 if strict and not videos:
                     raise Error("Edit/extend requires a reference video")

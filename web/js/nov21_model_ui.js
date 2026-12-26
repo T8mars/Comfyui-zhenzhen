@@ -86,9 +86,9 @@ function refresh(node, kind) {
             w.options.values = values;
             if (!values.includes(w.value)) w.value = fallback;
         };
-        choices("resolution", flash ? ["720p", "1080p"] : ["720p", "1080p", "4k", "native1080p", "native4k"], "720p");
+        choices("resolution", flash ? (global ? ["720p", "480p", "native1080p"] : ["720p", "480p", "1080p"]) : ["720p", "1080p", "4k", "native1080p", "native4k"], "720p");
         const explicit = Array.from({length:27}, (_,i) => i+4);
-        choices("seconds", flash || (multi && reference === "extend" && !linkedRef) ? explicit : [-1, ...explicit], 5);
+        choices("seconds", (flash && !global) || (multi && reference === "extend" && !linkedRef) ? explicit : [-1, ...explicit], 5);
         choices("reference_task", global ? ["auto", "reference", "extend", "edit"] : ["auto", "reference", "extend"], "auto");
     } else if (kind === "magi-per-task") {
         progressive("image", true, 10);
@@ -151,9 +151,14 @@ function refresh(node, kind) {
     } else if (kind === "kling45") {
         const external = connected("model");
         const i2v = String(widget("model")?.value ?? "").endsWith("-i2v");
-        setZhenzhenInputVisible(node, input("first_frame"), i2v || external);
-        setZhenzhenInputVisible(node, input("last_frame"), i2v || external);
-        show("ratio", !i2v || external || connected("ratio"));
+        const reference = widget("generation_type")?.value === "reference";
+        const dynamic = external || connected("generation_type");
+        show("watermark", connected("watermark"));
+        show("generation_type", i2v || dynamic);
+        setZhenzhenInputVisible(node, input("first_frame"), dynamic || (i2v && !reference));
+        setZhenzhenInputVisible(node, input("last_frame"), dynamic || (i2v && !reference));
+        progressive("image", dynamic || (i2v && reference), 9);
+        show("ratio", !i2v || dynamic || reference || connected("ratio"));
     } else if (kind === "flux31") {
         progressive("image", true, 10);
     } else if (kind === "discount20" || kind === "discount25") {

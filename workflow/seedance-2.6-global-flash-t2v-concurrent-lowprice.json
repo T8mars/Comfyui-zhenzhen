@@ -1,0 +1,851 @@
+{
+  "id": "827691bf-1e30-5a3a-9963-a37dfc4cb8b4",
+  "revision": 0,
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "T8Zhenzhen_API_Settings",
+      "pos": [
+        30,
+        45
+      ],
+      "size": [
+        350,
+        174
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "apikey",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "api_config",
+          "type": "ZHENZHEN_SEEDANCE2_CONFIG",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "T8Zhenzhen_API_Settings",
+        "cnr_id": "zhenzhen",
+        "ver": "2.3.8"
+      },
+      "widgets_values": [
+        "seedance_low_price",
+        "",
+        "",
+        false
+      ],
+      "title": "Zhenzhen API Settings（平价AI小屋）"
+    },
+    {
+      "id": 2,
+      "type": "ComflyConcurrent_T8Zhenzhen_Seedance_26_LowPrice_Submit",
+      "pos": [
+        450,
+        40
+      ],
+      "size": [
+        550,
+        710
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1036
+          ]
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1060
+          ]
+        },
+        {
+          "localized_name": "seconds",
+          "name": "seconds",
+          "type": "COMBO",
+          "widget": {
+            "name": "seconds"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1116
+          ]
+        },
+        {
+          "localized_name": "resolution",
+          "name": "resolution",
+          "type": "COMBO",
+          "widget": {
+            "name": "resolution"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1140
+          ]
+        },
+        {
+          "localized_name": "ratio",
+          "name": "ratio",
+          "type": "COMBO",
+          "widget": {
+            "name": "ratio"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1164
+          ]
+        },
+        {
+          "localized_name": "reference_task",
+          "name": "reference_task",
+          "type": "COMBO",
+          "widget": {
+            "name": "reference_task"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1188
+          ]
+        },
+        {
+          "localized_name": "image1",
+          "name": "image1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image2",
+          "name": "image2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image3",
+          "name": "image3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image4",
+          "name": "image4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image5",
+          "name": "image5",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image6",
+          "name": "image6",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image7",
+          "name": "image7",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image8",
+          "name": "image8",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image9",
+          "name": "image9",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image10",
+          "name": "image10",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image11",
+          "name": "image11",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image12",
+          "name": "image12",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image13",
+          "name": "image13",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image14",
+          "name": "image14",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image15",
+          "name": "image15",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image16",
+          "name": "image16",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image17",
+          "name": "image17",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image18",
+          "name": "image18",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image19",
+          "name": "image19",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image20",
+          "name": "image20",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image21",
+          "name": "image21",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image22",
+          "name": "image22",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image23",
+          "name": "image23",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image24",
+          "name": "image24",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image25",
+          "name": "image25",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image26",
+          "name": "image26",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image27",
+          "name": "image27",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image28",
+          "name": "image28",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image29",
+          "name": "image29",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image30",
+          "name": "image30",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "video1",
+          "name": "video1",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video2",
+          "name": "video2",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video3",
+          "name": "video3",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video4",
+          "name": "video4",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video5",
+          "name": "video5",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video6",
+          "name": "video6",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video7",
+          "name": "video7",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video8",
+          "name": "video8",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video9",
+          "name": "video9",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "video10",
+          "name": "video10",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": null
+        },
+        {
+          "localized_name": "audio1",
+          "name": "audio1",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio2",
+          "name": "audio2",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio3",
+          "name": "audio3",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio4",
+          "name": "audio4",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio5",
+          "name": "audio5",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio6",
+          "name": "audio6",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio7",
+          "name": "audio7",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio8",
+          "name": "audio8",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio9",
+          "name": "audio9",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "audio10",
+          "name": "audio10",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "localized_name": "api_config",
+          "name": "api_config",
+          "shape": 7,
+          "type": "ZHENZHEN_SEEDANCE2_CONFIG",
+          "link": 1
+        },
+        {
+          "localized_name": "skip_error",
+          "name": "skip_error",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "skip_error"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1212
+          ]
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1236
+          ]
+        },
+        {
+          "localized_name": "api_seed",
+          "name": "api_seed",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "api_seed"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1284
+          ]
+        },
+        {
+          "localized_name": "return_last_frame",
+          "name": "return_last_frame",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "return_last_frame"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1308
+          ]
+        },
+        {
+          "localized_name": "image_urls",
+          "name": "image_urls",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "image_urls"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1332
+          ]
+        },
+        {
+          "localized_name": "video_urls",
+          "name": "video_urls",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "video_urls"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1388
+          ]
+        },
+        {
+          "localized_name": "audio_urls",
+          "name": "audio_urls",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "audio_urls"
+          },
+          "link": null,
+          "pos": [
+            10,
+            1444
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "task",
+          "name": "task",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComflyConcurrent_T8Zhenzhen_Seedance_26_LowPrice_Submit",
+        "cnr_id": "zhenzhen"
+      },
+      "widgets_values": [
+        "seedance-2.6-global-flash-t2v",
+        "A little orange robot waves on a sunny day. Locked camera.",
+        4,
+        "480p",
+        "16:9",
+        "auto",
+        false,
+        0,
+        "fixed",
+        -1,
+        false,
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 3,
+      "type": "ComflyConcurrent_Video_Await",
+      "pos": [
+        1100,
+        40
+      ],
+      "size": [
+        550,
+        650
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "task_1",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": 2
+        },
+        {
+          "name": "task_2",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_3",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_4",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_5",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_6",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_7",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_8",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_9",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        },
+        {
+          "name": "task_10",
+          "type": "COMFLY_VIDEO_FUTURE",
+          "shape": 7,
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video_1",
+          "type": "VIDEO",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "video_2",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_3",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_4",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_5",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_6",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_7",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_8",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_9",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "video_10",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComflyConcurrent_Video_Await",
+        "cnr_id": "zhenzhen"
+      },
+      "widgets_values": [
+        "fail_fast"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveVideo",
+      "pos": [
+        1750,
+        40
+      ],
+      "size": [
+        310,
+        230
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveVideo",
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0"
+      },
+      "widgets_values": [
+        "zhenzhen/seedance-2.6-global-flash-t2v-concurrent-lowprice",
+        "auto",
+        "auto"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      1,
+      2,
+      56,
+      "ZHENZHEN_SEEDANCE2_CONFIG"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "COMFLY_VIDEO_FUTURE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "VIDEO"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7,
+      "offset": [
+        20,
+        20
+      ]
+    }
+  },
+  "version": 0.4
+}

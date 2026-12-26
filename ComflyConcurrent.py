@@ -40,6 +40,7 @@ ALLOWED_MODULES = {
     "dec19_low_price_nodes",
     "dec20_low_price_nodes",
     "dec24_low_price_nodes",
+    "dec26_low_price_nodes",
     "nov19_low_price_nodes",
     "h3_comfy_low_price_nodes",
     "h3_variant_low_price_nodes",
@@ -504,9 +505,14 @@ for original_key, original_class in tuple(_comfly.NODE_CLASS_MAPPINGS.items()):
     if kind is None or not _eligible(original_class):
         continue
     display_name = _comfly.NODE_DISPLAY_NAME_MAPPINGS.get(original_key, original_key)
+    native = original_class.__module__.rsplit(".", 1)[-1] == "dec26_low_price_nodes"
     submit_class, submit_display_name = _make_submit_class(
-        original_key, display_name, original_class, kind
+        original_key, display_name, original_class.ENGINE if native else original_class, kind
     )
+    if native:
+        submit_class = _comfly.dec26.concurrent_node(
+            original_class, submit_class, submit_display_name, submit_class.RETURN_TYPES[0]
+        )
     submit_key = f"ComflyConcurrent_{original_key}_Submit"
     if submit_key in _comfly.NODE_CLASS_MAPPINGS:
         raise RuntimeError(f"Concurrent node key collision: {submit_key}")

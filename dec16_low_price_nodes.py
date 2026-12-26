@@ -7,6 +7,7 @@ import re
 from . import nov21_low_price_nodes as shared
 from .dec06_low_price_nodes import _Image, URL, refs, video_material, video_seconds
 from .kling_v4_low_price_nodes import probe_video
+from .h3_comfy_contracts import slots as connected_images
 from .nov21_contracts import audio_bytes, choice, image_bytes, public_url
 from .nov21_low_price_nodes import Error, OPTIONS, _LegacyVideoNode, api, combo, slots
 
@@ -185,43 +186,58 @@ def ready_draft(final,expected):
 
 
 class Kling45Preview(_LegacyVideoNode):
-    DESCRIPTION="480p 为样片；完成后可把 draft_task_id 接到样片转正片节点。图生须连接首帧，尾帧可选。"
+    DESCRIPTION="480p 为样片；完成后可把 draft_task_id 接到样片转正片节点。frame 接首帧和可选尾帧；reference 接 1–9 张参考图，提示词用图1、Image 2 等按顺序引用。"
     RETURN_TYPES=_LegacyVideoNode.RETURN_TYPES+("STRING",)
     RETURN_NAMES=_LegacyVideoNode.RETURN_NAMES+("draft_task_id",)
 
     @classmethod
     def INPUT_TYPES(cls):
         return {"required":{"model":combo(KLING),"prompt":PROMPT,
-            "seconds":("INT",{"default":5,"min":3,"max":45}),"resolution":combo(["1080p","480p"]),
+            "seconds":("INT",{"default":5,"min":4,"max":45}),"resolution":combo(["1080p","480p"]),
             "ratio":combo(K_RATIOS),"watermark":BOOL},
-            "optional":{"first_frame":("IMAGE",),"last_frame":("IMAGE",),**OPTIONS}}
+            "optional":{"first_frame":("IMAGE",),"last_frame":("IMAGE",),**OPTIONS,
+                        "generation_type":combo(["frame","reference"]),**slots("image",9,"IMAGE")}}
 
     @staticmethod
     def plan(values,strict=False):
         model=choice(values,"model",KLING)
-        framed=model.endswith("-i2v")
+        mode=choice(values,"generation_type",["frame","reference"])
         first,last=values.get("first_frame"),values.get("last_frame")
-        if not framed and (first is not None or last is not None):
-            raise Error("Text-to-video does not accept image inputs")
-        if strict and framed and first is None:
-            raise Error("Connect a first frame. The live upstream rejects a last frame without a first frame")
-        text=kling_prompt(values,strict and not framed)
-        metadata={"resolution":choice(values,"resolution",["1080p","480p"]),"watermark":boolean(values,"watermark")}
+        refs=connected_images(values,"image",9)
+        text=kling_prompt(values,strict)
+        # Keep the old watermark widget position, but the new endpoint forbids the field.
+        metadata={"resolution":choice(values,"resolution",["1080p","480p"])}
         ratio=choice(values,"ratio",K_RATIOS)
-        if not framed and ratio!="adaptive":
+        frames=[(name,v) for name,v in (("first",first),("last",last)) if v is not None]
+        if model.endswith("-t2v"):
+            if frames or refs:
+                raise Error("Text-to-video does not accept image inputs")
+        elif mode=="frame":
+            if refs or (strict and first is None):
+                raise Error("Frame mode needs first_frame and optionally last_frame, not numbered references")
+            metadata["generation_type"]="frame"
+        else:
+            if frames or (strict and not refs):
+                raise Error("Reference mode needs 1–9 numbered images instead of frame inputs")
+            if strict:
+                valid={str(i) for i in range(1,len(refs)+1)}
+                for tag in re.findall(r"(?:图|\bImage)\s*([0-9]+)",text,re.IGNORECASE):
+                    if tag.lstrip("0") not in valid:
+                        raise Error("The prompt references a missing image")
+            metadata["generation_type"]="reference"
+            frames=[(f"image{i}",v) for i,v in refs]
+        if metadata.get("generation_type")!="frame" and ratio!="adaptive":
             metadata["ratio"]=ratio
-        body={"model":model,"seconds":video_seconds(values,3,45,5),"metadata":metadata}
-        if text:
-            body["prompt"]=text
-        return body,first,last
+        return {"model":model,"seconds":video_seconds(values,4,45,5),"metadata":metadata,"prompt":text},frames
 
     def prepare(self,values):
-        body,first,last=self.plan(values,True)
+        body,frames=self.plan(values,True)
         materials=[]
-        for label,frame in (("first",first),("last",last)):
-            if frame is not None:
-                materials.append(("images",label+".png","image/png",
-                    shape(frame,label,30_000_000,shortest=300,ratio=(.4,2.5))))
+        for label,frame in frames:
+            data=image_bytes(frame,label,30*1024**2)
+            if frame.shape[1]*frame.shape[2]>32_000_000:
+                raise Error("Kling 4.5 supports up to 32 million pixels per image")
+            materials.append(("images",label+".png","image/png",data))
         return body,materials
 
     def run(self,prepared,config,progress):
@@ -241,7 +257,7 @@ class Kling45Preview(_LegacyVideoNode):
 
 
 class Kling45Draft(_LegacyVideoNode):
-    DESCRIPTION="在 14 天内，把本账号成功的 480p 可灵 4.5 Preview 样片转换为 1080p。"
+    DESCRIPTION="连接本账号 14 天内成功的新版 480p 样片 draft_task_id 转为 1080p。自动继承多图参考、首尾帧、提示词、画幅和时长，不重复上传。"
 
     @classmethod
     def INPUT_TYPES(cls):

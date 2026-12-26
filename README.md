@@ -41,6 +41,18 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261226（v2.6.24）
+
+贞贞的平价 AI 小屋新增 **19 个独立节点、15 个并发提交节点**，并更新 Kling 4.5 Preview 和 Seedance 2.6。LLM 模型列表不变。
+
+- **Kling 4.5 Preview**：图生视频可选首尾帧或 1–9 张参考图。多图模式请选择 `reference`。480p 样片可在 14 天内仅凭样片 ID 转为 1080p，无需重传素材。旧工作流若使用 3 秒，请改为至少 4 秒。
+- **Seedance**：2.6 新增 Global Flash 文生视频、首尾帧和多模态，支持 480p、720p 和原生 1080p。新增独立的 2.5 特价版节点。
+- **图像**：新增 Qwen 2511 试衣、角色卡、动漫转真人、FLUX 2 Klein 局部重绘、MOSS 观澜。角色卡和动漫转真人可直接连接保存图像，分别输出 3 张和 7 张。
+- **语音和视频**：新增 IndexTTS2、VoxCPM2、H3 系列 8 个节点、Wan Animate 舞蹈和动作迁移、DepthCrafter 深度视频。
+- [下载 46 份工作流和 15 个示例素材](https://github.com/T8mars/Comfyui-zhenzhen/releases/download/v2.6.24/Dec26-Models-Workflows.zip)。全部[新增工作流](workflow)均通过 ComfyUI 导入、连线、提交前校验和重载检查。
+
+**已知限制**：实测 24 个模型中有 23 个返回了可解码的结果。H3 Continue 仅独立生成通过，接入 `previous_video` 续写时，以及 H3 Person Swap 提交人物替换视频时，接口均返回 HTTP 400。这两种用法尚未跑通。
+
 ### 20261224（v2.6.23）
 
 本次为贞贞的平价 AI 小屋新增 **9 个节点，支持 20 个模型**。原有 LLM 节点和 775 份工作流未改动。
