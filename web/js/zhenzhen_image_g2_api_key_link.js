@@ -1,6 +1,8 @@
 import { app } from "../../../scripts/app.js";
 
 const LOW_PRICE_NODE_NAMES = new Set([
+    "T8Zhenzhen_MJ_25D_LowPrice",
+    "T8Zhenzhen_YuE2_V2_LowPrice",
     "T8Zhenzhen_Qwen_2511_Tryon_LowPrice",
     "T8Zhenzhen_IndexTTS2_LowPrice",
     "T8Zhenzhen_VoxCPM2_LowPrice",

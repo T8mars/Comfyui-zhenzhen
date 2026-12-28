@@ -23,7 +23,7 @@ class LowPriceContracts(TestCase):
     def test_registrations_and_submit_inputs(self):
         registry = module("Comfly").NODE_CLASS_MAPPINGS
         parallel = module("ComflyConcurrent").CONCURRENT_NODE_CLASS_MAPPINGS
-        self.assertEqual(len(set(nodes.KEYS)), 19)
+        self.assertEqual(len(set(nodes.KEYS)), 21)
         for key, model, _, _ in nodes.CATALOG:
             cls = registry[key]
             cls.GET_SCHEMA()
@@ -33,7 +33,7 @@ class LowPriceContracts(TestCase):
             proxy = parallel.get("ComflyConcurrent_" + key + "_Submit")
             self.assertEqual(
                 proxy is None,
-                model in {"comfyui-character-card", "comfyui-anime-to-photo", "comfyui-indextts2", "comfyui-voxcpm2"},
+                model in {"comfyui-character-card", "comfyui-anime-to-photo", "comfyui-indextts2", "comfyui-voxcpm2", "comfyui-yue2-v2"},
             )
             if proxy:
                 proxy.GET_SCHEMA()
@@ -157,3 +157,62 @@ class LowPriceContracts(TestCase):
         with Image.open(BytesIO(blob)) as im:
             self.assertEqual(im.getpixel((0, 0))[3], 0)
             self.assertEqual(im.getpixel((15, 0))[3], 255)
+
+    def test_mj_25d_text_only(self):
+        cls = module("Comfly").NODE_CLASS_MAPPINGS["T8Zhenzhen_MJ_25D_LowPrice"]
+        engine = cls.ENGINE
+        self.assertIs(engine.VALIDATE_INPUTS(prompt=None), True)
+        body, files = engine().prepare({"prompt": "a bell", "seed": 98})
+        self.assertEqual(files, [])
+        self.assertEqual(body, {"model": "comfyui-mj-25d", "prompt": "a bell",
+                                "metadata": {"ratio": "9:16", "megapixels": 2, "scale_by": 2}})
+        for ratio in ("9:16", "1:1", "2:3", "3:2", "3:4", "4:3", "16:9", "21:9"):
+            meta = dict(ratio=ratio, megapixels=0.1, scale_by=1.25)
+            self.assertEqual(engine().prepare(dict(meta, prompt="x" * 4000))[0]["metadata"], meta)
+        for change in (dict(prompt=" "), dict(prompt="x" * 4001), dict(megapixels=0), dict(scale_by=2.1),
+                       dict(ratio="auto"), dict(scale_by=True)):
+            with self.assertRaises(Error):
+                engine().prepare({"prompt": "a bell", **change})
+
+    def test_mj_25d_concurrent_validation(self):
+        parallel = module("ComflyConcurrent").CONCURRENT_NODE_CLASS_MAPPINGS
+        submit = parallel["ComflyConcurrent_T8Zhenzhen_MJ_25D_LowPrice_Submit"]
+        with self.assertRaisesRegex(ValueError, "scale_by"):
+            submit.execute(prompt="sky", model="comfyui-mj-25d", scale_by=0.5)
+
+    def test_yue2_metadata_and_sheet(self):
+        engine = module("Comfly").NODE_CLASS_MAPPINGS["T8Zhenzhen_YuE2_V2_LowPrice"].ENGINE()
+        self.assertEqual(engine.prepare(dict(prompt="folk", seed=1, abc=" ", lyrics="")),
+                         {"model": "comfyui-yue2-v2", "prompt": "folk", "metadata": {"max_seconds": 120, "cot": "full"}})
+        for seconds in (0, 360):
+            meta = dict(lyrics="[Verse]\nSinging", max_seconds=seconds, cot="melody", abc="X:1\nK:C\nCDEF|")
+            self.assertEqual(engine.prepare(dict(meta, prompt="folk"))["metadata"], meta)
+        self.assertEqual(engine.prepare(dict(prompt="folk", cot="off"))["metadata"]["cot"], "off")
+        for change in (dict(max_seconds=-1), dict(max_seconds=361), dict(max_seconds=0.5),
+                       dict(cot="off", abc="K:C"), dict(cot="auto")):
+            with self.assertRaises(Error):
+                engine.prepare(dict(change, prompt="folk"))
+
+    def test_music_and_voice_flac_paths(self):
+        classes = module("Comfly").NODE_CLASS_MAPPINGS
+        config = {"api_key": "fixture", "base_url": nodes.api.DEFAULT_BASE_URL}
+        completed = {"data": {"status": "SUCCESS", "result_url": "https://example.org/music.flac"}}
+        audio = {"waveform": torch.ones(1, 2, 80), "sample_rate": 44100}
+        for key, count in (("YuE2_V2", 0), ("VoxCPM2", 1), ("IndexTTS2", 2)):
+            engine = classes[f"T8Zhenzhen_{key}_LowPrice"].ENGINE()
+            media = [("audio_urls", "ref.wav", "audio/wav", b"x")] * count
+            body = engine.prepare(dict(prompt="folk", lyrics="[instrumental]")) if not count else {"metadata": {}}
+            with (
+                patch.object(nodes.api, "upload_media", return_value="ref") as upload,
+                patch.object(nodes.api, "submit_audio_task", return_value=("job", {})) as submit,
+                patch.object(nodes.api, "poll_audio_task", return_value=completed),
+                patch.object(nodes.api, "download_audio", return_value=audio) as download,
+            ):
+                result = engine.run((body, media) if count else body, config, lambda v: None)["result"]
+            self.assertEqual(upload.call_count, count)
+            self.assertEqual(body["metadata"].get("audio_urls", []), ["ref"] * count)
+            submit.assert_called_once_with(body, config, retry_server_errors=False)
+            download.assert_called_once_with(completed["data"]["result_url"], "flac", 24000)
+            self.assertIs(result[0], audio)
+            self.assertEqual(result[1:3], (completed["data"]["result_url"], "job"))
+            self.assertEqual(json.loads(result[3]), completed)

@@ -41,6 +41,16 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261228（v2.6.26）
+
+贞贞的平价 AI 小屋新增 **MJ 2.5D 文生图** 和 **YuE2 V2 歌曲与纯音乐** 两个独立节点。
+
+- **MJ 2.5D**（`comfyui-mj-25d`）：支持 8 种画幅比例，可调像素量和放大倍数，输出一张 PNG。提供普通和并发工作流。
+- **YuE2 V2**（`comfyui-yue2-v2`）：可填写分段歌词或 ABC 乐谱，选择规划模式和时长上限。提供歌曲和纯音乐工作流，连接 Save Audio 保存 FLAC。
+- **实测说明**：MJ 2.5D 已生成 PNG。YuE2 本地 FLAC 解码和保存通过，发布前的在线测试返回上游服务不可用（`provider_unavailable`，805），尚未验证在线出音。
+
+[下载 4 个示例工作流](https://github.com/T8mars/Comfyui-zhenzhen/releases/download/v2.6.26/MJ25D-YuE2-Workflows.zip)。更新后重启 ComfyUI 并刷新页面，在 API Settings 中填写平价小屋的 API Key。
+
 ### 20261228（v2.6.25）
 
 贞贞的平价 AI 小屋 **Nano Banana 3 标准版和低价版**均支持透明 PNG，普通节点和并发提交节点都可用。

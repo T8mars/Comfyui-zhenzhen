@@ -7,6 +7,7 @@ import torch
 from comfy_api.latest import io
 
 from . import dec26_video as video
+from .dec06_low_price_nodes import number
 from .dec19_low_price_nodes import StepAudioTTS
 from .dec20_low_price_nodes import _OriginalPNG
 from .dec24_low_price_nodes import MossKrea2
@@ -141,7 +142,72 @@ class Anime(Card):
     COUNT = 7
 
 
-class IndexSpeech(StepAudioTTS):
+class MJ25D(_OriginalPNG):
+    PREFIX = "zhenzhen_mj-25d"
+    DESCRIPTION = "MJ 风格 2.5D 文生图。提示词最多 4000 字符，输出一张 PNG。种子只控制本地缓存。"
+    RATIOS = ["9:16", "1:1", "2:3", "3:2", "3:4", "4:3", "16:9", "21:9"]
+
+    @classmethod
+    def inputs(cls):
+        return [
+            video.prompt(),
+            video.select("ratio", cls.RATIOS),
+            io.Float.Input("megapixels", default=2.0, min=0.1, max=2.0, step=0.1),
+            io.Float.Input("scale_by", default=2.0, min=1.0, max=2.0, step=0.1),
+        ]
+
+    @classmethod
+    def plan(cls, v, strict):
+        metadata = {"ratio": choice(v, "ratio", cls.RATIOS)}
+        for name, minimum in (("megapixels", 0.1), ("scale_by", 1.0)):
+            value = v.get(name, 2.0)
+            if type(value) not in (int, float) or not minimum <= value <= 2:
+                raise Error(f"{name} must be between {minimum} and 2")
+            metadata[name] = value
+        prompt = text(v, "prompt", 4000, required=strict).strip()
+        return {"model": cls.MODEL, "prompt": prompt, "metadata": metadata}, []
+
+
+class _FlacAudio(StepAudioTTS):
+    def run(self, body, config, progress):
+        task, _ = api.submit_audio_task(body, config, retry_server_errors=False)
+        final = api.poll_audio_task(task, config, on_progress=lambda p: progress(20 + p * 0.75))
+        url = api.extract_audio_url(final)
+        sound = api.download_audio(url, "flac", 24000)
+        progress(100)
+        return result((sound, url), task, final, [url])
+
+
+class YuE2(_FlacAudio):
+    DESCRIPTION = "描述曲风、乐器和人声。纯音乐可在歌词填写 [instrumental] 并在提示词注明无人声。输出 FLAC 音频。"
+    PLANS = ["full", "melody", "off"]
+
+    @classmethod
+    def inputs(cls):
+        return [
+            video.prompt(),
+            io.String.Input("lyrics", multiline=True, default="", optional=True, tooltip="可选分段歌词或 [instrumental]"),
+            io.Int.Input("max_seconds", default=120, min=0, max=360, tooltip="时长上限，0 使用模型默认值，成品可能更短"),
+            video.select("cot", cls.PLANS),
+            io.String.Input("abc", multiline=True, default="", optional=True, tooltip="可选 ABC 乐谱，cot 为 off 时留空"),
+        ]
+
+    @classmethod
+    def plan(cls, v, strict):
+        metadata = {
+            "max_seconds": number(v, "max_seconds", 0, 360, 120),
+            "cot": choice(v, "cot", cls.PLANS),
+        }
+        for name in ("lyrics", "abc"):
+            value = text(v, name).strip()
+            if value:
+                metadata[name] = value
+        if metadata["cot"] == "off" and "abc" in metadata:
+            raise Error("使用 ABC 乐谱时，请将 cot 设为 full 或 melody")
+        return {"model": cls.MODEL, "prompt": text(v, "prompt", required=strict).strip(), "metadata": metadata}
+
+
+class IndexSpeech(_FlacAudio):
     DESCRIPTION = "仅使用已授权的 3–8 秒录音。audio1 提供音色，audio2 提供情绪。朗读文本限 1–48 字符。"
     COUNT = 2
 
@@ -163,12 +229,7 @@ class IndexSpeech(StepAudioTTS):
     def run(self, prepared, config, progress):
         body, media = prepared
         body["metadata"]["audio_urls"] = [api.upload_media(data, name, mime, config) for _, name, mime, data in media]
-        task, _ = api.submit_audio_task(body, config, retry_server_errors=False)
-        final = api.poll_audio_task(task, config, on_progress=lambda p: progress(20 + p * 0.75))
-        url = api.extract_audio_url(final)
-        sound = api.download_audio(url, "flac", 24000)
-        progress(100)
-        return result((sound, url), task, final, [url])
+        return super().run(body, config, progress)
 
 
 class VoxSpeech(IndexSpeech):
@@ -211,6 +272,8 @@ CATALOG = (
     ("T8Zhenzhen_Flux_2_Klein_Inpaint_LowPrice", "comfyui-flux-2-klein-inpaint", Klein, "FLUX 2 Klein 局部重绘"),
     ("T8Zhenzhen_MOSS_Guanlan_LowPrice", "comfyui-moss-guanlan", Guanlan, "MOSS Guanlan 观澜"),
     ("T8Zhenzhen_DepthCrafter_LowPrice", "comfyui-depthcrafter", video.Depth, "DepthCrafter 深度视频"),
+    ("T8Zhenzhen_MJ_25D_LowPrice", "comfyui-mj-25d", MJ25D, "MJ 2.5D 文生图"),
+    ("T8Zhenzhen_YuE2_V2_LowPrice", "comfyui-yue2-v2", YuE2, "YuE2 V2 歌曲与纯音乐"),
 )
 
 
@@ -230,7 +293,7 @@ def node_class(key, model, engine, title):
 
     class MediaNode(io.ComfyNode):
         ENGINE = backend
-        COMFLY_CONCURRENT_DISABLED = issubclass(engine, (Card, IndexSpeech))
+        COMFLY_CONCURRENT_DISABLED = issubclass(engine, (Card, _FlacAudio))
 
         @classmethod
         def define_schema(cls):
@@ -245,7 +308,7 @@ def node_class(key, model, engine, title):
                 io.Image
                 if issubclass(engine, _OriginalPNG)
                 else io.Audio
-                if issubclass(engine, IndexSpeech)
+                if issubclass(engine, _FlacAudio)
                 else io.Video
             )
             outputs = [primary.Output(engine.RETURN_NAMES[0], is_output_list=issubclass(engine, Card))]
