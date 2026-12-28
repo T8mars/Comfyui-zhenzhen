@@ -143,9 +143,11 @@ def layer_metadata(final, urls):
     return layers
 
 
-def download_original(url, prefix="zhenzhen/seedream55"):
+def download_original(url, prefix="zhenzhen/seedream55", *, require_transparent_png=False):
     def inspect(path):
         with Image.open(path) as source:
+            if require_transparent_png and source.format != "PNG":
+                raise SeedanceAPIError("Requested a transparent PNG but received another format")
             extension = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}.get(source.format)
             if extension is None or getattr(source, "n_frames", 1) != 1:
                 raise SeedanceAPIError("Seedream 5.5 returned an unsupported static image format")
@@ -155,6 +157,8 @@ def download_original(url, prefix="zhenzhen/seedream55"):
             array = np.array(source.convert("RGBA" if has_alpha else "RGB"), dtype=np.float32) / 255.0
         image = torch.from_numpy(array).unsqueeze(0)
         mask = 1 - image[..., 3] if has_alpha else image.new_zeros(image.shape[:3])
+        if require_transparent_png and (not has_alpha or not mask.any()):
+            raise SeedanceAPIError("Requested a transparent PNG but received no transparent pixels")
         return image, extension, mask
 
     path, entry, decoded = download_file(url, prefix, inspect=inspect)

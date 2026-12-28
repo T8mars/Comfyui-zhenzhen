@@ -9,6 +9,7 @@ from PIL import Image
 from . import nov21_contracts as spec, seedance_low_price_nodes as api
 from .h3_comfy_contracts import slots as linked_slots
 from .image_artifacts import download_file
+from .seedream55_contracts import download_original
 from .nov21_low_price_nodes import Error, OPTIONS, PROMPT, _LegacyVideoNode, _LowPriceNode, combo, result, slots
 
 RMBG = "comfyui-rmbg3-background-removal"
@@ -139,9 +140,12 @@ class _Image(_LowPriceNode):
         urls = api.extract_image_urls(final)
         if len(urls) != 1:
             raise Error(f"{body['model']} expected one image, got {len(urls)}")
-        data = self.read_image(urls[0])
+        output = self.image_result(body, task, final, urls)
         progress(100)
-        return result(data, task, final, urls)
+        return output
+
+    def image_result(self, body, task, final, urls):
+        return result(self.read_image(urls[0]), task, final, urls)
 
     def read_image(self, url):
         return api.download_image(url), url
@@ -567,8 +571,15 @@ class NanoBanana3(_Image):
     DESCRIPTION = ("Nano Banana 3 text-to-image or reference editing (up to 14 images). "
                    "The seed only controls ComfyUI caching; it is not sent to the API.")
     RATIOS = ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"]
-    RESOLUTIONS = ["1K", "2K", "4K"]
+    RESOLUTIONS = ["1K", "2K", "4K", "8K"]
     MAX_IMAGES = 14
+    RETURN_TYPES = (*_Image.RETURN_TYPES, "MASK", "STRING")
+    RETURN_NAMES = (*_Image.RETURN_NAMES, "mask", "local_path")
+    BACKGROUND = (["opaque", "transparent"], {
+        "default": "opaque",
+        "tooltip": "opaque：保留原有输出；transparent：保存透明 PNG 原图，输出 RGBA、遮罩和文件路径。",
+    })
+    PREFIX = "zhenzhen/nb3"
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -576,19 +587,44 @@ class NanoBanana3(_Image):
                     "aspect_ratio": combo(cls.RATIOS), "resolution": combo(cls.RESOLUTIONS)},
                 "optional": {**slots("image", cls.MAX_IMAGES, "IMAGE"), **OPTIONS,
                     "image_urls": ("STRING", {"default": "", "multiline": True,
-                        "tooltip": "Optional public HTTPS image URLs, one per line. URLs precede linked images, in prompt order."})}}
+                        "tooltip": "Optional public HTTPS image URLs, one per line. URLs precede linked images, in prompt order."}),
+                    "background": cls.BACKGROUND}}
+
+    @classmethod
+    def apply_background(cls, body, values):
+        if enum(values, "background", cls.BACKGROUND[0]) == "transparent":
+            body["background"] = "transparent"
 
     @classmethod
     def plan(cls, values, strict):
         urls, local = refs(values, "image", cls.MAX_IMAGES)
         resolution = values.get("resolution", "1K")
         if not isinstance(resolution, str) or resolution.upper() not in cls.RESOLUTIONS:
-            raise Error("resolution must be 1K, 2K, or 4K")
+            raise Error("resolution must be 1K, 2K, 4K, or 8K")
         body = {"model": enum(values, "model", [NB3_MODEL]), "prompt": text_field(values, "prompt", 10000, strict),
                 "aspect_ratio": enum(values, "aspect_ratio", cls.RATIOS), "resolution": resolution.upper()}
+        cls.apply_background(body, values)
         if urls:
             body["images"] = urls
         return body, local
+
+    @staticmethod
+    def _with_empty_mask(output):
+        image = output["result"][0]
+        output["result"] += (image.new_zeros(image.shape[:3]), "")
+        return output
+
+    def image_result(self, body, task, final, urls):
+        if body.get("background") != "transparent":
+            return self._with_empty_mask(super().image_result(body, task, final, urls))
+        image, mask, path, entry = download_original(urls[0], self.PREFIX, require_transparent_png=True)
+        output = result((image, urls[0]), task, final, urls)
+        output["result"] += (mask, path)
+        output["ui"]["images"] = [entry]
+        return output
+
+    def error_result(self, message):
+        return self._with_empty_mask(super().error_result(message))
 
 
 class Recraft(_Image):

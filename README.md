@@ -41,6 +41,14 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20261228（v2.6.25）
+
+贞贞的平价 AI 小屋 **Nano Banana 3 标准版和低价版**均支持透明 PNG，普通节点和并发提交节点都可用。
+
+- 将 `background` 设为 `transparent`，即可保留 PNG 原图和透明通道。普通节点在原有四个输出后新增 `mask` 和 `local_path`。
+- 默认 `opaque` 不发送新参数，旧工作流无需改线。标准版新增 `8K` 分辨率选项。
+- [下载两个透明 PNG 示例工作流](https://github.com/T8mars/Comfyui-zhenzhen/releases/download/v2.6.25/NB3-Transparent-Workflows.zip)。更新后请重启 ComfyUI 并刷新页面，在 API Settings 中填写平价小屋的 API Key。
+
 ### 20261226（v2.6.24）
 
 贞贞的平价 AI 小屋新增 **19 个独立节点、15 个并发提交节点**，并更新 Kling 4.5 Preview 和 Seedance 2.6。LLM 模型列表不变。

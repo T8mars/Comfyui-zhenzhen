@@ -6,11 +6,12 @@ from math import isfinite
 import numpy as np
 from PIL import Image
 
+from .dec06_low_price_nodes import NanoBanana3
 from .execution_seed import EXECUTION_SEED_SPEC
 from .image_artifacts import download_file, output_target
 from .kling_v4_low_price_nodes import probe_video
 from .nov21_contracts import image_bytes, public_url, text
-from .nov21_low_price_nodes import OPTIONS, Error, _LegacyVideoNode, _LowPriceNode, api, combo, result, slots
+from .nov21_low_price_nodes import OPTIONS, Error, _LegacyVideoNode, _LowPriceNode, api, combo, slots
 from .preview_muse_flux_low_price_nodes import references
 from .seedream55_contracts import download_original
 
@@ -201,17 +202,16 @@ class NanoBanana3LayerDecomposition(_LowPriceNode):
                 "[]", 0, "", json.dumps({"error": message}, ensure_ascii=False), "[]", "[]")}
 
 
-class NanoBanana3LowPrice(_LowPriceNode):
+class NanoBanana3LowPrice(NanoBanana3):
     DESCRIPTION = "平价小屋低价版，独立于旧香蕉 3 和工坊版；连接参考图自动走编辑。"
-    RETURN_TYPES = ("IMAGE", "STRING", "STRING", "STRING")
-    RETURN_NAMES = ("image", "image_url", "task_id", "response")
-    MAX_REFERENCES = 14
+    PREFIX = "zhenzhen/nb3_lowprice"
+    MAX_REFERENCES = NanoBanana3.MAX_IMAGES
 
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"prompt": ("STRING", {"default": "", "multiline": True}),
-            "resolution": combo(["1K", "2K", "4K", "8K"]), "aspect_ratio": combo(RATIOS)},
-            "optional": {**slots("image", cls.MAX_REFERENCES, "IMAGE"), **OPTIONS}}
+            "resolution": combo(cls.RESOLUTIONS), "aspect_ratio": combo(RATIOS)},
+            "optional": {**slots("image", cls.MAX_REFERENCES, "IMAGE"), **OPTIONS, "background": cls.BACKGROUND}}
 
     @classmethod
     def plan(cls, values, strict=False):
@@ -219,9 +219,10 @@ class NanoBanana3LowPrice(_LowPriceNode):
         if "prompt" in values and not prompt:
             raise Error("Prompt must not be empty")
         resolution, ratio = values.get("resolution", "1K"), values.get("aspect_ratio", "auto")
-        if resolution not in ("1K", "2K", "4K", "8K") or ratio not in RATIOS:
+        if not isinstance(resolution, str) or resolution.upper() not in cls.RESOLUTIONS or ratio not in RATIOS:
             raise Error("Unsupported Nano Banana 3 LowPrice size")
-        body = {"model": NB3, "resolution": resolution, "prompt": prompt}
+        body = {"model": NB3, "resolution": resolution.upper(), "prompt": prompt}
+        cls.apply_background(body, values)
         if ratio != "auto":
             body["aspect_ratio"] = ratio
         return body, references(values, cls.MAX_REFERENCES)
@@ -242,10 +243,10 @@ class NanoBanana3LowPrice(_LowPriceNode):
         urls = api.extract_image_urls(final)
         if len(urls) != 1:
             raise Error(f"Nano Banana 3 LowPrice must return exactly one image, got {len(urls)}")
-        url = image_url(urls[0])
-        image, _, _, _ = download_original(url, "zhenzhen/nb3_lowprice")
+        output = self.image_result(body, task, final, [image_url(urls[0])])
         progress(100)
-        return result((image, url), task, final, [url])
+        return output
 
-    def error_result(self, message):
-        return result((api.torch.zeros((1, 64, 64, 3)), ""), "", {"error": message}, [message])
+    def read_image(self, url):
+        image, _, _, _ = download_original(url, self.PREFIX)
+        return image, url
