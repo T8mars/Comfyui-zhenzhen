@@ -23,17 +23,17 @@ class LowPriceContracts(TestCase):
     def test_registrations_and_submit_inputs(self):
         registry = module("Comfly").NODE_CLASS_MAPPINGS
         parallel = module("ComflyConcurrent").CONCURRENT_NODE_CLASS_MAPPINGS
-        self.assertEqual(len(set(nodes.KEYS)), 21)
+        self.assertEqual(len(set(nodes.KEYS)), 34)
         for key, model, _, _ in nodes.CATALOG:
             cls = registry[key]
             cls.GET_SCHEMA()
             fields = cls.INPUT_TYPES()
-            self.assertEqual(fields["required"]["model"][1]["options"], [model])
+            self.assertEqual(fields["required"]["model"][1]["options"], list(model) if isinstance(model, tuple) else [model])
             self.assertIn("seed", fields["required"])
             proxy = parallel.get("ComflyConcurrent_" + key + "_Submit")
             self.assertEqual(
                 proxy is None,
-                model in {"comfyui-character-card", "comfyui-anime-to-photo", "comfyui-indextts2", "comfyui-voxcpm2", "comfyui-yue2-v2"},
+                model in {"comfyui-character-card", "comfyui-anime-to-photo", "comfyui-indextts2", "comfyui-voxcpm2", "comfyui-yue2-v2", "qwen-audio-4-tts", "qwen-audio-4-asr", "drama-script"},
             )
             if proxy:
                 proxy.GET_SCHEMA()

@@ -41,6 +41,17 @@ https://www.youtube.com/playlist?list=PLNYA7C10cIXdrKL7TZnMSVjoyMtKADQlh
 
 # 更新 Update：
 
+### 20270101（v2.6.27）
+
+贞贞的平价 AI 小屋新增 **13 个节点、15 个模型**，其中 10 个节点提供并发提交版。原有 Midjourney 节点新增 **V9**。
+
+- **图像与语音**：Qwen Image 3.5 支持文生图、1–10 张参考图编辑和透明 PNG；Qwen Audio 4 分别提供语音合成与识别。
+- **视频生成**：新增 Magi 2.5、Everworld Omni 1、H3 Dasiwa Avatar、H3 Dasiwa V6 和 H3 Singularity V3。Seedance 2.6 Discount 使用独立节点，支持文生视频和首尾帧图生视频，不替换原有 LowPrice 节点。
+- **视频处理**：新增 Drama Script 视频转剧本、Smart Erase 字幕和水印擦除、Astra FI 插帧、H3 Video Edit 视频编辑与对比输出。
+- **Midjourney V9**：在 Imagine 中将 `version` 选为 `9`，速度使用 `fast`。`hd` 和 `thinking` 可同时开启。V9 仅完成离线参数与工作流验证，未实测出图。
+
+[下载 37 份工作流及示例素材](https://github.com/T8mars/Comfyui-zhenzhen/releases/download/v2.6.27/Jan01-Workflows.zip)。包含 35 份新工作流和 2 份已有的 MJ 2.5D 示例。更新后重启 ComfyUI 并刷新页面，将示例素材放入 ComfyUI 的 `input` 目录，在 API Settings 填写平价小屋的 API Key。
+
 ### 20261228（v2.6.26）
 
 贞贞的平价 AI 小屋新增 **MJ 2.5D 文生图** 和 **YuE2 V2 歌曲与纯音乐** 两个独立节点。

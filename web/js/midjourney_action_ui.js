@@ -84,7 +84,7 @@ const ACTION_FIELDS = {
 };
 
 const MANAGED_FIELDS = new Set(
-    Object.values(ACTION_FIELDS).flat().concat([...ALWAYS_VISIBLE]),
+    Object.values(ACTION_FIELDS).flat().concat([...ALWAYS_VISIBLE], "thinking", "personalize"),
 );
 
 function withLegacySeedControl(node, data) {
@@ -118,6 +118,23 @@ function activeFields(node) {
         operationWidget?.value ?? "midjourney-imagine",
     );
     const fields = new Set(ACTION_FIELDS[operation] ?? []);
+    if (operation === "midjourney-imagine") {
+        const value = (name) => node.widgets?.find(w => w.name === name)?.value;
+        const flags = [value("prompt"), value("extra")].join(" ");
+        const v9 = value("version") === "9" || /(?:^|\s)--(?:version|v)(?:\s+|=)9(?=\s|$)/i.test(flags);
+        fields.add("personalize");
+        if (v9) {
+            fields.add("thinking");
+            // Keep conflicting legacy values visible so the user can clear them.
+            for (const [key, inactive] of Object.entries({
+                niji: false, draft: false, quality: "unset", cref: "", dref: "", cw: -1, dw: -1, stop: 0,
+            })) {
+                if (value(key) === inactive && !node.inputs?.some(p => p.name === key && p.link != null)) {
+                    fields.delete(key);
+                }
+            }
+        }
+    }
     for (const name of ALWAYS_VISIBLE) {
         fields.add(name);
     }
@@ -184,7 +201,9 @@ app.registerExtension({
         nodeType.prototype.onNodeCreated = function () {
             const result = originalOnNodeCreated?.apply(this, arguments);
             wrapRefreshWidget(this, "operation");
-            wrapRefreshWidget(this, "modal_mode");
+            for (const name of ["modal_mode", "version", "prompt", "extra"]) {
+                wrapRefreshWidget(this, name);
+            }
             refreshNode(this);
             return result;
         };

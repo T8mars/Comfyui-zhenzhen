@@ -162,6 +162,9 @@ class _LegacyVideoNode(_LowPriceNode):
         task, _ = submit_kling_task(body, config, label=body["model"])
         progress(20)
         final = poll_kling_task(task, config, label=body["model"], on_progress=lambda value: progress(20 + value * .75))
+        return self.video_result(final, task, progress)
+
+    def video_result(self, final, task, progress):
         url = api.extract_legacy_video_url(final)
         video = api.download_video(url)
         progress(100)

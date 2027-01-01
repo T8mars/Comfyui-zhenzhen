@@ -619,7 +619,7 @@ def video_to_mp4_bytes(value: Any) -> bytes:
     return data
 
 
-def video_to_upload_bytes(value: Any) -> Tuple[bytes, str]:
+def video_to_upload_bytes(value: Any, *, extensions=None) -> Tuple[bytes, str]:
     """Read one supported upload video while preserving its container extension."""
     data: Optional[bytes] = None
     extension = ""
@@ -651,7 +651,9 @@ def video_to_upload_bytes(value: Any) -> Tuple[bytes, str]:
         raise SeedanceLowPriceError(
             f"Cannot read VIDEO input of type {type(value).__name__}; connect a Load Video node"
         )
-    if extension not in {"mp4", "mov", "avi", "mkv"}:
+    if extensions is not None and extension not in extensions:
+        raise SeedanceLowPriceError(f"Unsupported video container .{extension}; expected: {', '.join(sorted(extensions))}")
+    if extensions is None and extension not in {"mp4", "mov", "avi", "mkv"}:
         raise SeedanceLowPriceError(
             "VOSR2 video supports MP4, MOV, AVI, or MKV input; "
             f"received .{extension or 'unknown'}"

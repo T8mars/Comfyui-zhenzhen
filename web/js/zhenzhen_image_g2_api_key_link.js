@@ -1,6 +1,19 @@
 import { app } from "../../../scripts/app.js";
 
 const LOW_PRICE_NODE_NAMES = new Set([
+    "T8Zhenzhen_Qwen_Audio_4_TTS_LowPrice",
+    "T8Zhenzhen_Qwen_Audio_4_ASR_LowPrice",
+    "T8Zhenzhen_Qwen_Image_35_LowPrice",
+    "T8Zhenzhen_Drama_Script_LowPrice",
+    "T8Zhenzhen_Smart_Erase_LowPrice",
+    "T8Zhenzhen_Astra_FI_LowPrice",
+    "T8Zhenzhen_H3_Dasiwa_Avatar_LowPrice",
+    "T8Zhenzhen_Everworld_Omni_1_LowPrice",
+    "T8Zhenzhen_H3_Dasiwa_V6_LowPrice",
+    "T8Zhenzhen_H3_Singularity_V3_LowPrice",
+    "T8Zhenzhen_H3_Video_Edit_LowPrice",
+    "T8Zhenzhen_Magi_25_LowPrice",
+    "T8Zhenzhen_Seedance_26_Discount_T2V_I2V_LowPrice",
     "T8Zhenzhen_MJ_25D_LowPrice",
     "T8Zhenzhen_YuE2_V2_LowPrice",
     "T8Zhenzhen_Qwen_2511_Tryon_LowPrice",

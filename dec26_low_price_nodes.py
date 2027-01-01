@@ -12,6 +12,7 @@ from .dec19_low_price_nodes import StepAudioTTS
 from .dec20_low_price_nodes import _OriginalPNG
 from .dec24_low_price_nodes import MossKrea2
 from .dec26_media import png, wav
+from .jan01_low_price_nodes import CATALOG as JAN_CATALOG
 from .execution_seed import EXECUTION_SEED_SPEC
 from .h3_comfy_contracts import slots
 from .nov21_contracts import choice, text
@@ -274,7 +275,7 @@ CATALOG = (
     ("T8Zhenzhen_DepthCrafter_LowPrice", "comfyui-depthcrafter", video.Depth, "DepthCrafter 深度视频"),
     ("T8Zhenzhen_MJ_25D_LowPrice", "comfyui-mj-25d", MJ25D, "MJ 2.5D 文生图"),
     ("T8Zhenzhen_YuE2_V2_LowPrice", "comfyui-yue2-v2", YuE2, "YuE2 V2 歌曲与纯音乐"),
-)
+) + JAN_CATALOG
 
 
 def unpack(values):
@@ -288,36 +289,33 @@ def unpack(values):
 
 def node_class(key, model, engine, title):
     # The existing transport classes own validation, upload, polling, error outputs and caching.
-    backend = type(engine.__name__ + "Request", (engine,), {"MODEL": model})
+    models = list(model) if isinstance(model, tuple) else [model]
+    backend = type(engine.__name__ + "Request", (engine,), {"MODEL": models[0], "MODELS": models})
     label = f"zhenzhen-{title}（平价小屋）"
 
     class MediaNode(io.ComfyNode):
         ENGINE = backend
-        COMFLY_CONCURRENT_DISABLED = issubclass(engine, (Card, _FlacAudio))
+        COMFLY_CONCURRENT_DISABLED = getattr(engine, "COMFLY_CONCURRENT_DISABLED", False)
 
         @classmethod
         def define_schema(cls):
             inputs = [
-                video.select("model", [model]),
-                *engine.inputs(),
+                video.select("model", models),
+                *backend.inputs(),
                 io.Custom(api.CONFIG_TYPE).Input("api_config"),
                 io.Boolean.Input("skip_error", default=False),
-                io.Int.Input("seed", **EXECUTION_SEED_SPEC[1]),
+                io.Int.Input("seed", **getattr(engine, "SEED_SPEC", EXECUTION_SEED_SPEC[1])),
             ]
-            primary = (
-                io.Image
-                if issubclass(engine, _OriginalPNG)
-                else io.Audio
-                if issubclass(engine, _FlacAudio)
-                else io.Video
-            )
-            outputs = [primary.Output(engine.RETURN_NAMES[0], is_output_list=issubclass(engine, Card))]
-            outputs.extend(io.String.Output(name) for name in engine.RETURN_NAMES[1:])
+            kinds = {"IMAGE": io.Image, "MASK": io.Mask, "VIDEO": io.Video, "AUDIO": io.Audio, "STRING": io.String}
+            outputs = [
+                kinds[getattr(kind, "value", kind)].Output(name, is_output_list=i == 0 and issubclass(engine, Card))
+                for i, (kind, name) in enumerate(zip(engine.RETURN_TYPES, engine.RETURN_NAMES, strict=True))
+            ]
             return io.Schema(
                 node_id=key,
                 display_name=label,
                 category=engine.CATEGORY,
-                search_aliases=[model],
+                search_aliases=models,
                 description=engine.DESCRIPTION,
                 inputs=inputs,
                 outputs=outputs,
@@ -327,7 +325,7 @@ def node_class(key, model, engine, title):
         @classmethod
         def execute(cls, **values):
             options = unpack(values)
-            choice(options, "model", [model])
+            choice(options, "model", models)
             return io.NodeOutput.from_dict(backend().execute(**options))
 
     MediaNode.__name__ = key
@@ -354,7 +352,7 @@ def concurrent_node(original, submit, name, task_type):
         @classmethod
         def execute(cls, **values):
             options = unpack(values)
-            choice(options, "model", [original.ENGINE.MODEL])
+            choice(options, "model", original.ENGINE.MODELS)
             return io.NodeOutput(*submit().submit(**options))
 
     Submit.__name__ = "ComflyConcurrent_" + original.__name__ + "_Submit"

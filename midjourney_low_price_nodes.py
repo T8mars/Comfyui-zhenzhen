@@ -112,6 +112,7 @@ MIDJOURNEY_VERSIONS = [
     "niji 7",
     "niji 6",
     "8",
+    "9",
 ]
 MIDJOURNEY_DIMENSIONS = ["unset", "SQUARE", "PORTRAIT", "LANDSCAPE"]
 MIDJOURNEY_QUALITIES = ["unset", "0.25", "0.5", "1", "2"]
@@ -207,6 +208,8 @@ MIDJOURNEY_ACTION_SPECS: Dict[str, Dict[str, Any]] = {
             "speed",
             "metadata",
             *MIDJOURNEY_STRUCTURED_FIELDS,
+            "thinking",
+            "personalize",
         ),
         "result_family": "image",
     },
@@ -1000,6 +1003,10 @@ class Comfly_midjourney_lowprice:
             },
         )
 
+        # Append only: preserve the old widget prefix, including the implicit seed control.
+        optional["thinking"] = ("BOOLEAN", {"default": False, "tooltip": "仅限 V9 Imagine，可与 hd 同时开启。"})
+        optional["personalize"] = ("STRING", {"default": "", "tooltip": "情绪板或个性化代码，多个用空格分隔。"})
+
         required: Dict[str, tuple] = {
             "operation": (
                 MIDJOURNEY_OPERATIONS,
@@ -1029,7 +1036,7 @@ class Comfly_midjourney_lowprice:
             "style": ("STRING", {"default": ""}),
             "version": (MIDJOURNEY_VERSIONS, {
                 "default": "unset",
-                "tooltip": "直接选 niji 8，或开启 niji 并选择 8；unset 时保留提示词中的显式版本。",
+                "tooltip": "V9 只支持 Imagine 和 fast；可用 hd 和 thinking。直接选 niji 8，或开启 niji 并选择 8；unset 时保留提示词中的显式版本。",
             }),
             "seed": (
                 "INT",
@@ -1082,7 +1089,7 @@ class Comfly_midjourney_lowprice:
             ),
             "sref": (
                 "STRING",
-                {"default": "", "tooltip": "风格参考图 URL。"},
+                {"default": "", "tooltip": "风格图 URL、数字代码或 random，多个用空格分隔。"},
             ),
             "dref": (
                 "STRING",
@@ -1236,6 +1243,11 @@ class Comfly_midjourney_lowprice:
             return "batch_size must be 1, 2, or 4"
         if index is not None and not -1 <= int(index) <= 4:
             return "index must be between -1 and 4"
+        if kwargs.get("strict") and operation in {"midjourney-imagine", "midjourney-edits"}:
+            try:
+                cls._check_v9(operation, {**kwargs, "version": version, "speed": speed, "quality": quality})
+            except (SeedanceLowPriceError, ValueError) as exc:
+                return str(exc)
         return True
 
     @staticmethod
@@ -1399,6 +1411,43 @@ class Comfly_midjourney_lowprice:
         return value
 
     @staticmethod
+    def _check_v9(operation, values):
+        """Check V9 before uploading any reference, including native flags in extra."""
+        args = _prompt_args(values)
+        versions = set(re.findall(r"(?<!\S)--(?:v|version)(?:\s+|=)(\d+(?:\.\d+)?)(?=\s|$)", args, re.I))
+        version = values.get("version")
+        if version != "9" and "9" not in versions:
+            return False
+        if operation != "midjourney-imagine":
+            raise SeedanceLowPriceError("V9 requires Imagine; edit the resulting image using v8.2")
+        if version not in (None, "", "unset", "9") or versions - {"9"}:
+            raise SeedanceLowPriceError("Conflicting V9 version flags")
+        flags = set(re.findall(r"(?<!\S)--([a-z][a-z0-9_-]*)(?=\s|=|$)", args.lower()))
+        if values.get("speed") == "relax" or "relax" in flags:
+            raise SeedanceLowPriceError("V9 requires fast speed, not relax")
+        invalid = flags & {"niji", "draft", "q", "quality", "cref", "cw", "dref", "dw", "stop"}
+        invalid.update(k for k in ("niji", "draft") if values.get(k))
+        invalid.update(k for k in ("cref", "dref") if str(values.get(k) or "").strip())
+        invalid.update(k for k in ("cw", "dw") if values.get(k) is not None and float(values[k]) >= 0)
+        if int(values.get("stop") or 0) > 0:
+            invalid.add("stop")
+        if values.get("quality") not in (None, "", "unset"):
+            invalid.add("quality")
+        if invalid:
+            raise SeedanceLowPriceError("V9 unsupported options: " + ", ".join(sorted(invalid)))
+        if values.get("hd") or "hd" in flags:
+            ratios = re.findall(r"(?<!\S)--(?:ar|aspect)(?:\s+|=)(\S+)", args, re.I)
+            if values.get("size"):
+                ratios.append(str(values["size"]).strip())
+            for ratio in ratios:
+                if not re.fullmatch(r"[1-9]\d*:[1-9]\d*", ratio):
+                    raise SeedanceLowPriceError("V9 HD requires a width:height ratio")
+                w, h = map(int, ratio.split(":"))
+                if max(w, h) > 4 * min(w, h):
+                    raise SeedanceLowPriceError("V9 HD aspect ratio must be between 1:4 and 4:1")
+        return True
+
+    @staticmethod
     def _validate_structured_compatibility(
         payload: Dict[str, Any], operation: str,
     ) -> None:
@@ -1520,6 +1569,14 @@ class Comfly_midjourney_lowprice:
             payload["motion"] = self._text(values.get("motion"))
             payload["batch_size"] = int(values.get("batch_size") or 1)
 
+        v9 = "version" in allowed and self._check_v9(operation, values)
+        if v9:
+            payload["speed"] = "fast"
+            if values.get("thinking") is True:
+                payload["thinking"] = True
+        if "personalize" in allowed and self._text(values.get("personalize")):
+            payload["personalize"] = self._text(values["personalize"])
+
         for field in ("quality", "version"):
             if field in allowed:
                 value = self._text(values.get(field))
@@ -1537,7 +1594,11 @@ class Comfly_midjourney_lowprice:
                 continue
             value = self._text(values.get(field))
             if value:
-                if field in {"cref", "sref", "dref"}:
+                if field == "sref":
+                    for ref in value.split():
+                        if ref != "random" and not ref.isdecimal():
+                            self._media_reference(ref, field)
+                elif field in {"cref", "dref"}:
                     value = self._media_reference(value, field)
                 payload[field] = value
 
@@ -1580,7 +1641,7 @@ class Comfly_midjourney_lowprice:
             if field in allowed and (enabled is True if field == "niji" else bool(enabled)):
                 payload[field] = True
 
-        if "version" in allowed:
+        if "version" in allowed and not v9:
             _apply_niji_default(payload)
             self._validate_structured_compatibility(payload, operation)
         if "metadata" in allowed:
@@ -1777,20 +1838,7 @@ class Comfly_midjourney_lowprice:
         api_config: Any,
         values: Dict[str, Any],
     ):
-        validation = self.VALIDATE_INPUTS(
-            operation=operation,
-            speed=values.get("speed"),
-            version=values.get("version"),
-            dimensions=values.get("dimensions"),
-            quality=values.get("quality"),
-            direction=values.get("direction"),
-            modal_mode=values.get("modal_mode"),
-            video_type=values.get("video_type"),
-            animate_mode=values.get("animate_mode"),
-            motion=values.get("motion"),
-            batch_size=values.get("batch_size"),
-            index=values.get("index"),
-        )
+        validation = self.VALIDATE_INPUTS(operation=operation, **{**values, "strict": True})
         if validation is not True:
             raise SeedanceLowPriceError(validation)
 

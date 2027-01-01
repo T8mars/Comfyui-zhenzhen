@@ -1,0 +1,771 @@
+{
+  "id": "ec1be15f-102e-599e-8021-2dc392a87904",
+  "revision": 0,
+  "last_node_id": 3,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "T8Zhenzhen_API_Settings",
+      "pos": [
+        30,
+        45
+      ],
+      "size": [
+        350,
+        174
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "apikey",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "api_config",
+          "type": "ZHENZHEN_SEEDANCE2_CONFIG",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "T8Zhenzhen_API_Settings",
+        "cnr_id": "zhenzhen",
+        "ver": "2.3.8"
+      },
+      "widgets_values": [
+        "seedance_low_price",
+        "",
+        "",
+        false
+      ],
+      "title": "Zhenzhen API Settings（平价AI小屋）"
+    },
+    {
+      "id": 2,
+      "type": "Comfly_midjourney_lowprice",
+      "pos": [
+        450,
+        40
+      ],
+      "size": [
+        580,
+        1120
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "operation",
+          "name": "operation",
+          "type": "COMBO",
+          "widget": {
+            "name": "operation"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "speed",
+          "name": "speed",
+          "type": "COMBO",
+          "widget": {
+            "name": "speed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "size",
+          "name": "size",
+          "type": "STRING",
+          "widget": {
+            "name": "size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "dimensions",
+          "name": "dimensions",
+          "type": "COMBO",
+          "widget": {
+            "name": "dimensions"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "quality",
+          "name": "quality",
+          "type": "COMBO",
+          "widget": {
+            "name": "quality"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "style",
+          "name": "style",
+          "type": "STRING",
+          "widget": {
+            "name": "style"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "version",
+          "name": "version",
+          "type": "COMBO",
+          "widget": {
+            "name": "version"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "negative_prompt",
+          "name": "negative_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "negative_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "stylize",
+          "name": "stylize",
+          "type": "INT",
+          "widget": {
+            "name": "stylize"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "chaos",
+          "name": "chaos",
+          "type": "INT",
+          "widget": {
+            "name": "chaos"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "weird",
+          "name": "weird",
+          "type": "INT",
+          "widget": {
+            "name": "weird"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "tile",
+          "name": "tile",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "tile"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "niji",
+          "name": "niji",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "niji"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "iw",
+          "name": "iw",
+          "type": "FLOAT",
+          "widget": {
+            "name": "iw"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cw",
+          "name": "cw",
+          "type": "INT",
+          "widget": {
+            "name": "cw"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sw",
+          "name": "sw",
+          "type": "INT",
+          "widget": {
+            "name": "sw"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cref",
+          "name": "cref",
+          "type": "STRING",
+          "widget": {
+            "name": "cref"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sref",
+          "name": "sref",
+          "type": "STRING",
+          "widget": {
+            "name": "sref"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "dref",
+          "name": "dref",
+          "type": "STRING",
+          "widget": {
+            "name": "dref"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "dw",
+          "name": "dw",
+          "type": "FLOAT",
+          "widget": {
+            "name": "dw"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "repeat",
+          "name": "repeat",
+          "type": "INT",
+          "widget": {
+            "name": "repeat"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "raw",
+          "name": "raw",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "raw"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "draft",
+          "name": "draft",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "draft"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hd",
+          "name": "hd",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "hd"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "stop",
+          "name": "stop",
+          "type": "INT",
+          "widget": {
+            "name": "stop"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "extra",
+          "name": "extra",
+          "type": "STRING",
+          "widget": {
+            "name": "extra"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "task_id",
+          "name": "task_id",
+          "type": "STRING",
+          "widget": {
+            "name": "task_id"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "index",
+          "name": "index",
+          "type": "INT",
+          "widget": {
+            "name": "index"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "custom_id",
+          "name": "custom_id",
+          "type": "STRING",
+          "widget": {
+            "name": "custom_id"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "direction",
+          "name": "direction",
+          "type": "COMBO",
+          "widget": {
+            "name": "direction"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "zoom_ratio",
+          "name": "zoom_ratio",
+          "type": "FLOAT",
+          "widget": {
+            "name": "zoom_ratio"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "modal_mode",
+          "name": "modal_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "modal_mode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "video_type",
+          "name": "video_type",
+          "type": "COMBO",
+          "widget": {
+            "name": "video_type"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "animate_mode",
+          "name": "animate_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "animate_mode"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "motion",
+          "name": "motion",
+          "type": "COMBO",
+          "widget": {
+            "name": "motion"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "batch_size",
+          "name": "batch_size",
+          "type": "COMBO",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "metadata_json",
+          "name": "metadata_json",
+          "type": "STRING",
+          "widget": {
+            "name": "metadata_json"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "image_url1",
+          "name": "image_url1",
+          "type": "STRING",
+          "widget": {
+            "name": "image_url1"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "image_url2",
+          "name": "image_url2",
+          "type": "STRING",
+          "widget": {
+            "name": "image_url2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "image_url3",
+          "name": "image_url3",
+          "type": "STRING",
+          "widget": {
+            "name": "image_url3"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "image_url4",
+          "name": "image_url4",
+          "type": "STRING",
+          "widget": {
+            "name": "image_url4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "end_url",
+          "name": "end_url",
+          "type": "STRING",
+          "widget": {
+            "name": "end_url"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "mask_url",
+          "name": "mask_url",
+          "type": "STRING",
+          "widget": {
+            "name": "mask_url"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "image1",
+          "name": "image1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image2",
+          "name": "image2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image3",
+          "name": "image3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "image4",
+          "name": "image4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "end_image",
+          "name": "end_image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "mask",
+          "name": "mask",
+          "shape": 7,
+          "type": "MASK",
+          "link": null
+        },
+        {
+          "localized_name": "api_config",
+          "name": "api_config",
+          "shape": 7,
+          "type": "ZHENZHEN_SEEDANCE2_CONFIG",
+          "link": 1
+        },
+        {
+          "localized_name": "skip_error",
+          "name": "skip_error",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "skip_error"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "thinking",
+          "name": "thinking",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "thinking"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "personalize",
+          "name": "personalize",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "personalize"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image1",
+          "name": "image1",
+          "type": "IMAGE",
+          "links": [
+            2
+          ]
+        },
+        {
+          "localized_name": "image2",
+          "name": "image2",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "localized_name": "image3",
+          "name": "image3",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "localized_name": "image4",
+          "name": "image4",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "localized_name": "grid_image",
+          "name": "grid_image",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "localized_name": "video1",
+          "name": "video1",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "localized_name": "video2",
+          "name": "video2",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "localized_name": "video3",
+          "name": "video3",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "localized_name": "video4",
+          "name": "video4",
+          "type": "VIDEO",
+          "links": null
+        },
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "primary_url",
+          "name": "primary_url",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "result_urls",
+          "name": "result_urls",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "primary_path",
+          "name": "primary_path",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "result_paths",
+          "name": "result_paths",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "task_id",
+          "name": "task_id",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "buttons_json",
+          "name": "buttons_json",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "response",
+          "name": "response",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Comfly_midjourney_lowprice",
+        "cnr_id": "zhenzhen"
+      },
+      "widgets_values": [
+        "midjourney-imagine",
+        "A little orange robot walks along a forest path. Paper birds fly above the pines.",
+        "fast",
+        "16:9",
+        "unset",
+        "unset",
+        "",
+        "9",
+        -1,
+        "fixed",
+        "",
+        -1,
+        -1,
+        -1,
+        false,
+        false,
+        -1,
+        -1,
+        -1,
+        "",
+        "",
+        "",
+        -1,
+        0,
+        false,
+        false,
+        true,
+        0,
+        "",
+        "",
+        -1,
+        "",
+        "unset",
+        2,
+        "region",
+        "vid_1.1_i2v_480",
+        "manual",
+        "high",
+        1,
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        false,
+        false,
+        ""
+      ]
+    },
+    {
+      "id": 3,
+      "type": "SaveImage",
+      "pos": [
+        1100,
+        40
+      ],
+      "size": [
+        350,
+        250
+      ],
+      "flags": {},
+      "mode": 0,
+      "order": 2,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 2
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "zhenzhen/midjourney-v9-hd-lowprice"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      1,
+      2,
+      51,
+      "ZHENZHEN_SEEDANCE2_CONFIG"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7,
+      "offset": [
+        20,
+        20
+      ]
+    }
+  },
+  "version": 0.4
+}

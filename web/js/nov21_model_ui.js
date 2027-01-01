@@ -3,6 +3,9 @@ import { resizeZhenzhenNode, setZhenzhenInputVisible, setZhenzhenWidgetVisible }
 
 const kindOf = (name) => {
     const key = String(name ?? "").replace(/^ComflyConcurrent_(.*)_Submit$/, "$1");
+    if (key === "T8Zhenzhen_Qwen_Image_35_LowPrice") return "qwen35";
+    if (key === "T8Zhenzhen_Smart_Erase_LowPrice") return "smart-erase";
+    if (key === "T8Zhenzhen_Seedance_26_Discount_T2V_I2V_LowPrice") return "discount26";
     if (key === "T8Zhenzhen_H3_Tudou_Drama_LowPrice") return "h3";
     if (key === "T8Zhenzhen_SubQ_Snap_13_LowPrice") return "subq";
     if (key === "T8Zhenzhen_Inworld_TTS2_LowPrice") return "inworld";
@@ -51,7 +54,19 @@ function refresh(node, kind) {
             enabled && linked.length < limit && index(slot) <= Math.min(limit, last + 1));
         return linked.length > 0;
     };
-    if (kind === "subq") {
+    if (kind === "qwen35") {
+        const mode = widget("size_mode")?.value;
+        for (const name of ["width", "height", "ratio", "resolution"]) {
+            const target = name === "width" || name === "height" ? "custom" : "ratio";
+            show(name, connected(name) || connected("size_mode") || mode === target);
+        }
+        show("consistent_edit", connected("consistent_edit") || connected("model") || widget("model")?.value === "qwen-image-3.5-i2i");
+        show("prompt_extend_mode", connected("prompt_extend_mode") || connected("prompt_extend") || widget("prompt_extend")?.value);
+    } else if (kind === "smart-erase") {
+        show("erase_hint_rules", connected("erase_hint_rules") || connected("mode") || widget("mode")?.value === "manual");
+    } else if (kind === "discount26") {
+        show("ratio", connected("ratio") || connected("model") || widget("model")?.value !== "seedance-2.6-discount-i2v");
+    } else if (kind === "subq") {
         progressive("image", true, 16);
     } else if (kind === "inworld") {
         show("instructions", connected("model") || connected("instructions") || widget("model")?.value !== "inworld-tts-2-flash");
@@ -249,7 +264,9 @@ function install(node, kind) {
         frame = requestAnimationFrame(() => { frame = null; refresh(node, kind); });
     };
     for (const name of ["skill", "duration_mode", "audio_url", "generate_type", "generation_type", "reference_task_type",
-        ...(kind === "volc-erase" ? ["mode"] : []),
+        ...(["volc-erase", "smart-erase"].includes(kind) ? ["mode"] : []),
+        ...(kind === "qwen35" ? ["model", "size_mode", "prompt_extend"] : []),
+        ...(kind === "discount26" ? ["model"] : []),
         ...(kind === "seedance26" ? ["model", "reference_task"] : []),
         ...(kind === "flux31video" ? ["image_urls", "video_urls", "audio_urls"] : []),
         ...(["inworld", "seedance26-discount", "gk-v15", "moss", "hy36", "seed-audio-15", "pixverse", "happywan", "discount20", "discount25", "kling45"].includes(kind) ? ["model"] : [])]) {
